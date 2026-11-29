@@ -1,0 +1,55 @@
+@model RegisterVM
+@{
+    ViewBag.Title = "Register";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" autofocus>
+                        <span asp-validation-for="Name"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control">
+                        <span asp-validation-for="Email"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Phone" class="form-label">Phone (optional)</label>
+                        <input asp-for="Phone" class="form-control" placeholder="0123456789">
+                        <span asp-validation-for="Phone"></span>
+                    </div>
+
+                    <password-input for="Password" />
+                    <div class="form-text mt-n2 mb-3">At least 8 characters with uppercase, lowercase, digit and symbol.</div>
+
+                    <password-input for="Confirm" />
+
+                    <div class="mb-3">
+                        <label asp-for="Photo" class="form-label">Profile Photo (optional)</label>
+                        <input asp-for="Photo" type="file" class="form-control" accept="image/jpeg,image/png" data-preview="#photo-preview">
+                        <span asp-validation-for="Photo"></span>
+                        <img id="photo-preview" class="upload-preview mt-2" style="display:none" onload="this.style.display=''">
+                    </div>
+
+                    <button class="btn btn-danger w-100">Register</button>
+                </form>
+            </div>
+        </div>
+        <p class="text-center mt-3">
+            Already have an account? <a href="/Account/Login">Login</a>
+        </p>
+    </div>
+</div>
+
+@section foot {
+    <script src="/js/account.js" asp-append-version="true"></script>
+}

@@ -110,6 +110,9 @@ public class Helper(IWebHostEnvironment en,
             new(ClaimTypes.Role, u.Role),
         ];
 
+        // Profile photo shown in the navbar (see _Layout.cshtml)
+        if (!string.IsNullOrEmpty(u.PhotoURL)) claims.Add(new("Photo", u.PhotoURL));
+
         ClaimsIdentity identity = new(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         ClaimsPrincipal principal = new(identity);
 
