@@ -1,0 +1,44 @@
+@model PagedList<User>
+@{
+    string role = ViewBag.Role;
+    string action = role == Roles.Admin ? "Admins" : "Members";
+}
+
+@Html.AntiForgeryToken()
+
+<form id="filter" action="/User/@action" method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-md-5">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search name, email or phone" autocomplete="off">
+        </div>
+    </div>
+    <div class="col-md-3">
+        <select name="status" class="form-select">
+            <option value="">All status</option>
+            <option value="active" selected="@(ViewBag.Status == "active")">Active</option>
+            <option value="blocked" selected="@(ViewBag.Status == "blocked")">Blocked</option>
+            <option value="locked" selected="@(ViewBag.Status == "locked")">Locked (failed logins)</option>
+            @if (role == Roles.Member)
+            {
+                <option value="unverified" selected="@(ViewBag.Status == "unverified")">Email not verified</option>
+            }
+        </select>
+    </div>
+    <input type="hidden" name="sort" value="@ViewBag.Sort">
+    <input type="hidden" name="dir" value="@ViewBag.Dir">
+    <input type="hidden" name="page" value="@Model.Page">
+    <div class="col-md-4 text-md-end">
+        <a href="/User/Create?role=@role" class="btn btn-danger">
+            <i class="bi bi-plus-lg"></i> New @role
+        </a>
+    </div>
+</form>
+
+<div id="list">
+    <partial name="_List" model="Model" />
+</div>
+
+@section foot {
+    <script src="/js/user.js" asp-append-version="true"></script>
+}
