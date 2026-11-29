@@ -1,0 +1,53 @@
+@model LoginVM
+@{
+    ViewBag.Title = "Login";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="post" asp-route-returnURL="@ViewBag.ReturnURL">
+                    <div asp-validation-summary="ModelOnly" class="mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" autofocus>
+                        <span asp-validation-for="Email"></span>
+                    </div>
+
+                    <password-input for="Password" />
+
+                    <div class="mb-3">
+                        <label asp-for="Captcha" class="form-label">Verification Code</label>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <img id="captcha-img" src="/Account/Captcha?t=@DateTime.Now.Ticks" alt="Captcha" width="160" height="50" class="rounded">
+                            <button type="button" id="captcha-refresh" class="btn btn-outline-secondary" title="New code">
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+                        </div>
+                        <input asp-for="Captcha" class="form-control text-uppercase" autocomplete="off" maxlength="5">
+                        <span asp-validation-for="Captcha"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="form-check">
+                            <input asp-for="RememberMe" class="form-check-input">
+                            <label asp-for="RememberMe" class="form-check-label"></label>
+                        </div>
+                        <a href="/Account/ForgotPassword" class="small">Forgot password?</a>
+                    </div>
+
+                    <button class="btn btn-danger w-100">Login</button>
+                </form>
+            </div>
+        </div>
+        <p class="text-center mt-3">
+            Don't have an account? <a href="/Account/Register">Register</a>
+        </p>
+    </div>
+</div>
+
+@section foot {
+    <script src="/js/account.js" asp-append-version="true"></script>
+}

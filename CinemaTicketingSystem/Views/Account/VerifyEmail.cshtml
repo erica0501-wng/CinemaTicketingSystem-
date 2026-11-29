@@ -1,0 +1,42 @@
+@model VerifyEmailVM
+@{
+    ViewBag.Title = "Verify Email";
+    var expiry = ViewBag.OtpExpiry as DateTime?;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card">
+            <div class="card-body p-4">
+                <p>Enter the 6-digit code sent to <b>@Model.Email</b>.</p>
+                @if (expiry != null)
+                {
+                    <p class="small text-body-secondary">
+                        Code expires in <span id="otp-countdown" data-expiry="@expiry.Value.ToString("yyyy-MM-ddTHH:mm:ss")"></span>
+                    </p>
+                }
+
+                <form method="post">
+                    <input type="hidden" asp-for="Email">
+                    <div class="mb-3">
+                        <label asp-for="Otp" class="form-label"></label>
+                        <input asp-for="Otp" class="form-control form-control-lg text-center" maxlength="6" inputmode="numeric" autocomplete="one-time-code" autofocus style="letter-spacing:.5em">
+                        <span asp-validation-for="Otp"></span>
+                    </div>
+                    <button class="btn btn-danger w-100">Verify</button>
+                </form>
+
+                <form method="post" action="/Account/ResendOtp" class="text-center mt-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="email" value="@Model.Email">
+                    <span class="small text-body-secondary">Didn't receive it?</span>
+                    <button class="btn btn-link btn-sm p-0 align-baseline">Resend OTP</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script src="/js/account.js" asp-append-version="true"></script>
+}
