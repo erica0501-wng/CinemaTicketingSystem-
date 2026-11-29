@@ -63,8 +63,15 @@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                                <i class="bi bi-person-circle"></i>
+                            <a class="nav-link dropdown-toggle d-flex align-items-center gap-1" href="#" data-bs-toggle="dropdown">
+                                @if (User.FindFirstValue("Photo") is string navPhoto)
+                                {
+                                    <img src="/photos/@navPhoto" alt="" class="rounded-circle border" width="32" height="32" style="object-fit:cover">
+                                }
+                                else
+                                {
+                                    <i class="bi bi-person-circle fs-4"></i>
+                                }
                                 @User.FindFirstValue(ClaimTypes.GivenName)
                                 <span class="badge text-bg-secondary">@(isAdmin ? Roles.Admin : Roles.Member)</span>
                             </a>
@@ -96,6 +103,17 @@
         <div class="container mt-3">
             <div class="alert alert-info alert-dismissible fade show" id="info">
                 @info
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        </div>
+    }
+
+    @* Development only: email fallback (e.g. OTP / reset link) when SMTP is not configured. Not auto-hidden. *@
+    @if (TempData["DevInfo"] is string devInfo)
+    {
+        <div class="container mt-3">
+            <div class="alert alert-warning alert-dismissible fade show">
+                <i class="bi bi-bug"></i> <b>[DEV]</b> @devInfo
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         </div>
