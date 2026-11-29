@@ -1,0 +1,41 @@
+/* ==========================================================================
+   Shared site styles. Put module-specific styles in a separate file
+   (e.g. /css/seat.css) and include it with @section head { ... }
+   ========================================================================== */
+
+:root {
+    --brand: #dc3545;
+}
+
+/* Validation (works with jQuery unobtrusive validation) */
+.field-validation-error,
+.validation-summary-errors {
+    color: var(--bs-danger);
+    font-size: .875em;
+}
+
+.input-validation-error {
+    border-color: var(--bs-danger) !important;
+}
+
+/* Movie poster card */
+.poster {
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    width: 100%;
+    background: #222;
+}
+
+/* Clickable table rows / cards */
+[data-get] {
+    cursor: pointer;
+}
+
+/* Photo upload preview */
+.upload-preview {
+    max-width: 200px;
+    max-height: 200px;
+    object-fit: cover;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+}

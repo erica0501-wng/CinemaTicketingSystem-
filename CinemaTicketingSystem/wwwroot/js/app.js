@@ -1,0 +1,41 @@
+// ============================================================================
+// Shared site scripts (jQuery). Put module-specific scripts in a separate
+// file (e.g. /js/seat.js) and include it with @section foot { ... }
+// ============================================================================
+
+// Auto hide flash message (TempData["Info"])
+setTimeout(() => $('#info').fadeOut(), 5000);
+
+// Navigate on click:  <tr data-get="/Movie/Detail/1">
+$(document).on('click', '[data-get]', e => {
+    e.preventDefault();
+    location = e.currentTarget.dataset.get;
+});
+
+// POST on click:  <button data-post="/Movie/Delete/1" data-confirm="Delete?">
+$(document).on('click', '[data-post]', e => {
+    e.preventDefault();
+    const el = e.currentTarget;
+    if (el.dataset.confirm && !confirm(el.dataset.confirm)) return;
+
+    const token = $('input[name=__RequestVerificationToken]').first().val();
+    const f = $('<form method="post">').attr('action', el.dataset.post);
+    if (token) f.append($('<input type="hidden" name="__RequestVerificationToken">').val(token));
+    f.appendTo(document.body).trigger('submit');
+});
+
+// Confirm before submit:  <form data-confirm="Are you sure?">
+$(document).on('submit', 'form[data-confirm]', e => {
+    if (!confirm(e.currentTarget.dataset.confirm)) e.preventDefault();
+});
+
+// Photo preview:  <input type="file" data-preview="#img">
+$(document).on('change', 'input[type=file][data-preview]', e => {
+    const input = e.currentTarget;
+    const img = $(input.dataset.preview);
+    const f = input.files[0];
+
+    if (f && f.type.startsWith('image/')) {
+        img.attr('src', URL.createObjectURL(f));
+    }
+});

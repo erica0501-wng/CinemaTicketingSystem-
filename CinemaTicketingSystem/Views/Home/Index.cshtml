@@ -1,0 +1,28 @@
+@model List<Movie>
+@{
+    ViewBag.Title = "Home";
+    ViewBag.HideTitle = true;
+}
+
+<div class="p-5 mb-4 rounded-3 bg-body-tertiary">
+    <h1 class="display-5 fw-bold">Book your movie tickets online</h1>
+    <p class="lead">Browse the latest movies, pick your favourite seats and get your e-ticket instantly.</p>
+    <a href="/Movie" class="btn btn-danger btn-lg">Browse Movies</a>
+</div>
+
+<h2 class="h4 mb-3">Now Showing</h2>
+
+<div class="row row-cols-2 row-cols-md-4 g-3">
+    @foreach (var m in Model)
+    {
+        <div class="col">
+            <div class="card h-100" data-get="/Movie/Detail/@m.Id">
+                <img class="card-img-top poster" src="@(m.PosterURL != null ? "/posters/" + m.PosterURL : "/images/no-poster.svg")" alt="@m.Title">
+                <div class="card-body">
+                    <h3 class="h6 card-title mb-1">@m.Title</h3>
+                    <small class="text-body-secondary">@m.Classification · @m.DurationMinutes min</small>
+                </div>
+            </div>
+        </div>
+    }
+</div>
