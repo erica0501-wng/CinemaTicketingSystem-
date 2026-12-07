@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using SkiaSharp;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Mail;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace CinemaTicketingSystem;
@@ -181,8 +183,62 @@ public class Helper(IWebHostEnvironment en,
     }
 
     // ------------------------------------------------------------------------
+    // SMS Helper Functions (Twilio REST API — no extra package needed)
+    // Real Sid / Token go into User Secrets (see README) — NEVER commit them.
+    // Throws an exception if SMS cannot be sent (same as SendEmail).
+    // Usage:  hp.SendSms("0123456789", "Your booking #12 is confirmed.");
+    // ------------------------------------------------------------------------
+
+    private static readonly HttpClient http = new();
+
+    public void SendSms(string phone, string message)
+    {
+        string sid = cf["Sms:Sid"] ?? "";
+        string token = cf["Sms:Token"] ?? "";
+        string from = cf["Sms:From"] ?? "";
+
+        if (sid == "" || token == "" || from == "" || token.StartsWith("set-"))
+        {
+            throw new InvalidOperationException("SMS service is not configured.");
+        }
+
+        // Malaysian local number 0123456789 -> +60123456789
+        var to = phone.StartsWith('0') ? "+6" + phone : phone;
+
+        using var req = new HttpRequestMessage(HttpMethod.Post,
+            $"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json");
+
+        req.Headers.Authorization = new AuthenticationHeaderValue("Basic",
+            Convert.ToBase64String(Encoding.ASCII.GetBytes($"{sid}:{token}")));
+
+        req.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["To"] = to,
+            ["From"] = from,
+            ["Body"] = message,
+        });
+
+        using var res = http.Send(req);
+        if (!res.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException($"SMS could not be sent (HTTP {(int)res.StatusCode}).");
+        }
+    }
+
+    // ------------------------------------------------------------------------
     // Misc
     // ------------------------------------------------------------------------
+
+    // Preferred state/area chosen in the header (cookie set by /js/location.js).
+    // No choice yet = Kuala Lumpur (default).   null = All States/Areas
+    public const string DefaultLocation = "Kuala Lumpur";
+
+    public string? GetLocation()
+    {
+        var v = ct.HttpContext!.Request.Cookies["Location"];
+        if (v == null) return DefaultLocation;
+        return MalaysiaStates.All.Contains(v) ? v : null;
+    }
 
     // Absolute URL e.g. for email links:  hp.BaseUrl() + "/Account/Reset?..."
     public string BaseUrl()

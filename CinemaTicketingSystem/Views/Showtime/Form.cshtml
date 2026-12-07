@@ -1,0 +1,137 @@
+@model ShowtimeVM
+@{
+    var isEdit = Model.Id != 0;
+    ViewBag.Title = isEdit ? $"Edit Showtime #{Model.Id}" : "New Showtime";
+    List<Movie> movies = ViewBag.Movies;
+    List<Cinema> cinemas = ViewBag.Cinemas;
+    List<Hall> halls = ViewBag.Halls;
+    var locked = Model.HasBookings;   // hall & movie fixed once booked
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/cinema.css" asp-append-version="true">
+}
+
+<form method="post" id="showtime-form">
+    <input type="hidden" asp-for="Id">
+    <div asp-validation-summary="ModelOnly" class="mb-3"></div>
+
+    @if (locked)
+    {
+        <div class="alert alert-warning small">
+            <i class="bi bi-exclamation-triangle"></i> This showtime already has bookings, so the movie and hall cannot be changed.
+            If you change the date or time, members who booked will be notified by email and SMS.
+        </div>
+        @* Disabled <select> is not submitted -> send the values with hidden inputs *@
+        <input type="hidden" asp-for="MovieId" id="locked-movie">
+        <input type="hidden" asp-for="CinemaId" id="locked-cinema">
+        <input type="hidden" asp-for="HallId" id="locked-hall">
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-film"></i> Movie &amp; Hall</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="MovieId" class="form-label"></label>
+                        <select asp-for="MovieId" class="form-select" disabled="@locked">
+                            <option value="">-- Select --</option>
+                            @foreach (var m in movies)
+                            {
+                                <option value="@m.Id" data-duration="@m.DurationMinutes" data-release="@m.ReleaseDate.ToString("yyyy-MM-dd")">
+                                    @m.Title (@m.DurationMinutes min, @m.Status)
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="MovieId"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="CinemaId" class="form-label"></label>
+                            <select asp-for="CinemaId" class="form-select" disabled="@locked">
+                                <option value="">-- Select --</option>
+                                @foreach (var c in cinemas)
+                                {
+                                    <option value="@c.Id">@c.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="CinemaId"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="HallId" class="form-label"></label>
+                            <select asp-for="HallId" class="form-select" disabled="@locked">
+                                <option value="">-- Select --</option>
+                                @foreach (var h in halls)
+                                {
+                                    <option value="@h.Id">@h.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="HallId"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="Date" class="form-label"></label>
+                            <input asp-for="Date" type="date" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")">
+                            <span asp-validation-for="Date"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="Time" class="form-label"></label>
+                            <input asp-for="Time" type="time" step="300" class="form-control">
+                            <span asp-validation-for="Time"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-1 mb-3" id="quick-times">
+                        <span class="small text-body-secondary me-1 align-self-center">Quick pick:</span>
+                        @foreach (var t in new[] { "10:00", "11:00", "13:00", "14:30", "16:00", "18:00", "19:30", "21:30", "23:00" })
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-time="@t">@DateTime.Parse(t).ToString("h:mm tt")</button>
+                        }
+                    </div>
+
+                    @* Live hall availability (AJAX) *@
+                    <div id="clash" class="alert alert-secondary small py-2 mb-0 d-none"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-tags"></i> Ticket Price by Seat Category</div>
+                <div class="card-body">
+                    @for (int i = 0; i < Model.Prices.Count; i++)
+                    {
+                        <input type="hidden" asp-for="Prices[i].SeatCategoryId">
+                        <div class="mb-3">
+                            <label asp-for="Prices[i].Price" class="form-label">
+                                <span class="legend" style="background:@Model.Prices[i].Color"></span>@Model.Prices[i].Name
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">RM</span>
+                                <input asp-for="Prices[i].Price" type="number" step="0.01" min="1" max="500" class="form-control">
+                            </div>
+                            <span asp-validation-for="Prices[i].Price"></span>
+                        </div>
+                    }
+                    @if (isEdit)
+                    {
+                        <div class="form-text">Price changes apply to new bookings only.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <hr>
+    <button class="btn btn-danger"><i class="bi bi-check-lg"></i> Save</button>
+    <a href="@(isEdit ? "/Showtime/Detail/" + Model.Id : "/Showtime")" class="btn btn-outline-secondary">Cancel</a>
+</form>
+
+@section foot {
+    <script src="/js/cinema.js" asp-append-version="true"></script>
+    <script src="/js/showtime-form.js" asp-append-version="true"></script>
+}

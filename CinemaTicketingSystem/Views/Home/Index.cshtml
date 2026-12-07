@@ -1,28 +1,94 @@
-@model List<Movie>
+@model HomeVM
 @{
     ViewBag.Title = "Home";
     ViewBag.HideTitle = true;
 }
 
-<div class="p-5 mb-4 rounded-3 bg-body-tertiary">
-    <h1 class="display-5 fw-bold">Book your movie tickets online</h1>
-    <p class="lead">Browse the latest movies, pick your favourite seats and get your e-ticket instantly.</p>
-    <a href="/Movie" class="btn btn-danger btn-lg">Browse Movies</a>
-</div>
+@section head {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true">
+}
 
-<h2 class="h4 mb-3">Now Showing</h2>
+@* ---------------- Movie Showtimes (auto-sliding carousel) ---------------- *@
+<section class="home">
+    <h1 class="home-title">Movie Showtimes</h1>
 
-<div class="row row-cols-2 row-cols-md-4 g-3">
-    @foreach (var m in Model)
-    {
-        <div class="col">
-            <div class="card h-100" data-get="/Movie/Detail/@m.Id">
-                <img class="card-img-top poster" src="@(m.PosterURL != null ? "/posters/" + m.PosterURL : "/images/no-poster.svg")" alt="@m.Title">
-                <div class="card-body">
-                    <h3 class="h6 card-title mb-1">@m.Title</h3>
-                    <small class="text-body-secondary">@m.Classification · @m.DurationMinutes min</small>
-                </div>
-            </div>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div class="showtime-tabs" role="tablist">
+            <button type="button" class="active" data-tab="now" data-all="/Movie?status=Now%20Showing">Now Showing</button>
+            <button type="button" data-tab="soon" data-all="/Movie?status=Coming%20Soon">Coming Soon</button>
         </div>
-    }
-</div>
+        <a href="/Movie?status=Now%20Showing" id="view-all" class="view-all">View all <i class="bi bi-chevron-right"></i></a>
+    </div>
+
+    <div class="car" data-tab-panel="now">
+        <button type="button" class="car-arrow prev" title="Previous"><i class="bi bi-chevron-left"></i></button>
+        <div class="car-track">
+            @foreach (var m in Model.NowShowing)
+            {
+                <partial name="_MovieCard" model="m" />
+            }
+        </div>
+        <button type="button" class="car-arrow next" title="Next"><i class="bi bi-chevron-right"></i></button>
+
+        @if (Model.NowShowing.Count == 0)
+        {
+            <div class="text-center text-body-secondary py-5">
+                <i class="bi bi-camera-reels display-4"></i>
+                <p class="mt-2">No movies are showing@(Model.Location != null ? " in " + Model.Location : "") right now.</p>
+            </div>
+        }
+    </div>
+
+    <div class="car d-none" data-tab-panel="soon">
+        <button type="button" class="car-arrow prev" title="Previous"><i class="bi bi-chevron-left"></i></button>
+        <div class="car-track">
+            @foreach (var m in Model.ComingSoon)
+            {
+                <partial name="_MovieCard" model="m" />
+            }
+        </div>
+        <button type="button" class="car-arrow next" title="Next"><i class="bi bi-chevron-right"></i></button>
+
+        @if (Model.ComingSoon.Count == 0)
+        {
+            <p class="text-center text-body-secondary py-5">No upcoming movies yet. Stay tuned!</p>
+        }
+    </div>
+</section>
+
+@* ---------------- Top 6 Movies ---------------- *@
+<section class="home mt-5">
+    <div class="top6-head">
+        <h2>Top 6 Movies</h2>
+        <span class="line"></span>
+    </div>
+
+    <div class="top6">
+        @for (int i = 0; i < Model.Top6.Count; i++)
+        {
+            var t = Model.Top6[i];
+            <a href="/Movie/Detail/@t.Movie.Id" class="top6-item">
+                <span class="rank">@((i + 1).ToString("00"))</span>
+                <span class="name">
+                    @t.Movie.Title
+                    <span class="meta">
+                        @t.Movie.Status
+                        @if (t.Tickets > 0)
+                        {
+                            <span>· @t.Tickets.ToString("N0") tickets sold</span>
+                        }
+                        else if (t.Movie.Status == MovieStatus.ComingSoon)
+                        {
+                            <span>· Releases @t.Movie.ReleaseDate.ToString("dd MMM yyyy")</span>
+                        }
+                    </span>
+                </span>
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        }
+    </div>
+</section>
+
+@section foot {
+    <script src="/js/home.js" asp-append-version="true"></script>
+}

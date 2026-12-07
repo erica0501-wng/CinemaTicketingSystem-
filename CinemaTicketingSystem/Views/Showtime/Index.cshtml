@@ -1,0 +1,59 @@
+@model PagedList<Showtime>
+@{
+    ViewBag.Title = "Showtime Maintenance";
+    List<Cinema> cinemas = ViewBag.Cinemas;
+    int? cinema = ViewBag.Cinema;
+    string? status = ViewBag.Status;
+    DateOnly? date = ViewBag.Date;
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/cinema.css" asp-append-version="true">
+}
+
+@Html.AntiForgeryToken()
+
+<form id="filter" action="/Showtime" method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-md-3">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Movie, cinema or hall" autocomplete="off">
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="cinema" class="form-select">
+            <option value="">All cinemas</option>
+            @foreach (var c in cinemas)
+            {
+                <option value="@c.Id" selected="@(cinema == c.Id)">@c.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="status" class="form-select">
+            <option value="">All status</option>
+            @foreach (var s in ShowtimeStatus.All)
+            {
+                <option value="@s" selected="@(status == s)">@s</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <input type="date" name="date" value="@date?.ToString("yyyy-MM-dd")" class="form-control" title="Filter by date">
+    </div>
+    <input type="hidden" name="sort" value="@ViewBag.Sort">
+    <input type="hidden" name="dir" value="@ViewBag.Dir">
+    <input type="hidden" name="page" value="@Model.Page">
+    <div class="col-6 col-md-3 text-md-end text-nowrap">
+        <button class="btn btn-outline-secondary" data-clear title="Clear filters"><i class="bi bi-x-lg"></i></button>
+        <a href="/Showtime/Create" class="btn btn-danger"><i class="bi bi-plus-lg"></i> New Showtime</a>
+    </div>
+</form>
+
+<div id="list">
+    <partial name="_Index" model="Model" />
+</div>
+
+@section foot {
+    <script src="/js/cinema.js" asp-append-version="true"></script>
+}

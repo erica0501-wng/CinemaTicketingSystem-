@@ -39,3 +39,15 @@ $(document).on('change', 'input[type=file][data-preview]', e => {
         img.attr('src', URL.createObjectURL(f));
     }
 });
+
+// Back button (top-left of every page, see _Layout.cshtml):
+// return to the previous page of this site, otherwise go to the homepage
+$(document).on('click', '[data-back]', e => {
+    let fromThisSite = false;
+    try { fromThisSite = new URL(document.referrer).origin === location.origin; } catch { }
+
+    if (fromThisSite && history.length > 1) {
+        e.preventDefault();
+        history.back();
+    }
+});

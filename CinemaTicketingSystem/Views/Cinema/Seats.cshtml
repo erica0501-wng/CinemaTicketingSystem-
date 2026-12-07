@@ -1,0 +1,76 @@
+@model Hall
+@{
+    ViewBag.Title = $"Seat Map — {Model.Name}";
+    List<SeatCategory> categories = ViewBag.Categories;
+    var byRow = Model.Seats.GroupBy(s => s.Row).ToDictionary(g => g.Key, g => g.ToDictionary(s => s.Number));
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/cinema.css" asp-append-version="true">
+}
+
+@Html.AntiForgeryToken()
+
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="mb-2 fw-semibold">1. Choose a brush</div>
+        <div class="d-flex flex-wrap gap-2 mb-3" id="brushes">
+            @foreach (var c in categories)
+            {
+                <button type="button" class="btn btn-sm text-white brush" style="background:@c.Color" data-category="@c.Id" data-color="@c.Color">
+                    @c.Name <span class="opacity-75">(RM @c.DefaultPrice.ToString("N2"))</span>
+                </button>
+            }
+            <button type="button" class="btn btn-sm btn-outline-warning brush" data-active="false"><i class="bi bi-slash-circle"></i> Disable seat</button>
+            <button type="button" class="btn btn-sm btn-outline-success brush" data-active="true"><i class="bi bi-check-circle"></i> Enable seat</button>
+        </div>
+        <div class="fw-semibold">2. Click or drag over seats to paint them</div>
+        <div class="small text-body-secondary">Tip: click a row letter to paint the whole row. Changed seats are outlined in white until you save.</div>
+    </div>
+</div>
+
+<div class="seat-editor mb-3" id="seat-editor"
+     data-save="/Cinema/SaveSeats/@Model.Id"
+     data-colors="@System.Text.Json.JsonSerializer.Serialize(categories.ToDictionary(c => c.Id.ToString(), c => c.Color))">
+    <div class="screen"></div>
+    <div class="screen-label">SCREEN</div>
+
+    <div class="seat-map">
+        @for (int r = 0; r < Model.Rows; r++)
+        {
+            var row = ((char)('A' + r)).ToString();
+            <div class="seat-row">
+                <span class="seat-label" data-row="@row" title="Paint row @row">@row</span>
+                @for (int n = 1; n <= Model.Columns; n++)
+                {
+                    if (byRow.TryGetValue(row, out var seats) && seats.TryGetValue(n, out var seat))
+                    {
+                        <div class="seat @(seat.IsActive ? "" : "off")" style="--seat-color:@seat.SeatCategory.Color"
+                             data-id="@seat.Id" data-row="@row" data-category="@seat.SeatCategoryId" data-active="@(seat.IsActive ? "true" : "false")"
+                             title="@seat.Code · @seat.SeatCategory.Name">
+                            @n
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="seat gap"></div>
+                    }
+                }
+                <span class="seat-label" data-row="@row" title="Paint row @row">@row</span>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="small" id="seat-summary"></div>
+    <div>
+        <button type="button" class="btn btn-outline-secondary" id="seat-undo" disabled><i class="bi bi-arrow-counterclockwise"></i> Undo all</button>
+        <button type="button" class="btn btn-danger" id="seat-save" disabled><i class="bi bi-save"></i> Save changes</button>
+    </div>
+</div>
+
+@section foot {
+    <script src="/js/seat-editor.js" asp-append-version="true"></script>
+}

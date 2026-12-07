@@ -1,0 +1,67 @@
+@model HallVM
+@{
+    var isEdit = Model.Id != 0;
+    ViewBag.Title = isEdit ? "Edit Hall" : "New Hall";
+}
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <p class="text-body-secondary"><i class="bi bi-building"></i> @Model.CinemaName</p>
+
+        <form method="post">
+            <input type="hidden" asp-for="Id">
+            <input type="hidden" asp-for="CinemaId">
+            <div asp-validation-summary="ModelOnly" class="mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" autofocus>
+                <span asp-validation-for="Name"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Rows" class="form-label"></label>
+                    <input asp-for="Rows" type="number" min="1" max="26" class="form-control" readonly="@Model.HasShowtimes">
+                    <span asp-validation-for="Rows"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Columns" class="form-label"></label>
+                    <input asp-for="Columns" type="number" min="1" max="30" class="form-control" readonly="@Model.HasShowtimes">
+                    <span asp-validation-for="Columns"></span>
+                </div>
+            </div>
+
+            @if (!isEdit)
+            {
+                <div class="row">
+                    <div class="col-sm-6 mb-3">
+                        <label asp-for="PremiumRows" class="form-label"></label>
+                        <input asp-for="PremiumRows" type="number" min="0" max="26" class="form-control">
+                        <span asp-validation-for="PremiumRows"></span>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label asp-for="CoupleRows" class="form-label"></label>
+                        <input asp-for="CoupleRows" type="number" min="0" max="26" class="form-control">
+                        <span asp-validation-for="CoupleRows"></span>
+                    </div>
+                </div>
+                <div class="form-text mb-3">
+                    Seats are generated automatically: front rows are Standard, then Premium rows, and the last rows are Couple seats.
+                    You can change any seat afterwards in the seat map editor.
+                </div>
+            }
+            else if (Model.HasShowtimes)
+            {
+                <div class="alert alert-secondary small">This hall already has showtimes, so its size cannot be changed. You can still change individual seats in the seat map editor.</div>
+            }
+            else
+            {
+                <div class="form-text mb-3">Changing the size removes seats outside the new size and adds new Standard seats.</div>
+            }
+
+            <button class="btn btn-danger"><i class="bi bi-check-lg"></i> Save</button>
+            <a href="/Cinema/Detail/@Model.CinemaId" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    </div>
+</div>

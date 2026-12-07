@@ -1,0 +1,90 @@
+@* Movies + showtimes of ONE cinema (next 7 days). Returned alone for AJAX (see CinemaController.Showtimes). *@
+@model CinemaShowtimesVM
+@{
+    var c = Model.Cinema;
+}
+
+<section class="md-panel cl-panel" data-cinema="@c.Id" data-name="@c.Name">
+    <div class="md-panel-head">
+        <h2>
+            @c.State - @c.Name.ToUpper()
+            <a href="#cl-details" class="cl-info" title="Cinema details"><i class="bi bi-info-circle-fill"></i></a>
+        </h2>
+        <div class="md-legend">
+            <span class="ok"><i class="bi bi-person-video3"></i> Available</span>
+            <span class="fast"><i class="bi bi-person-video3"></i> Selling fast</span>
+            <span class="sold"><i class="bi bi-person-video3"></i> Sold out</span>
+        </div>
+        <button type="button" class="cl-filter-btn" data-bs-toggle="offcanvas" data-bs-target="#cl-filter">
+            <i class="bi bi-sliders"></i> Filter By <span class="cl-filter-count" hidden></span>
+        </button>
+    </div>
+
+    @* One row per movie. data-* attributes are used by the date strip and the filter panel. *@
+    <div class="cl-movies">
+        @foreach (var g in Model.Showtimes.GroupBy(s => s.Movie).OrderBy(g => g.Key.Title))
+        {
+            var m = g.Key;
+            var poster = m.PosterURL != null ? "/posters/" + m.PosterURL : "/images/no-poster.svg";
+
+            <article class="cl-movie" data-genre="@m.Genre.Name" data-language="@m.Language" data-rating="@m.Classification"
+                     data-release="@m.ReleaseDate.ToString("yyyyMMdd")">
+                <a href="/Movie/Detail/@m.Id" class="cl-poster">
+                    <img src="@poster" class="poster" alt="@m.Title">
+                    <span class="md-rating md-rating-@(m.Classification == MovieRating.R18 ? "18" : m.Classification.ToLower())">@m.Classification</span>
+                </a>
+
+                <div class="cl-info-col">
+                    <h2 class="cl-title"><a href="/Movie/Detail/@m.Id">@m.Title</a></h2>
+                    <div class="cl-meta">
+                        @m.Genre.Name <span>|</span> @MovieText.Duration(m.DurationMinutes) <span>|</span> @m.Language
+                    </div>
+                    <a href="/Movie/Detail/@m.Id" class="cl-more"><i class="bi bi-list"></i> MORE INFO</a>
+
+                    @foreach (var hall in g.GroupBy(s => s.Hall).OrderBy(h => h.Key.Name))
+                    {
+                        <div class="cl-hall">
+                            <div class="md-hall-name">@hall.Key.Name.ToUpper()</div>
+                            <div class="md-times">
+                                @foreach (var s in hall)
+                                {
+                                    var left = Model.SeatsLeft.GetValueOrDefault(s.Id);
+                                    var a = SeatCount.Availability(left, Model.Capacity.GetValueOrDefault(s.HallId));
+                                    <a href="/Movie/Seats/@s.Id" class="md-time @a @(a == "sold" ? "disabled" : "")"
+                                       data-date="@s.StartTime.ToString("yyyy-MM-dd")" data-start="@s.StartTime.ToString("HHmm")"
+                                       title="@s.StartTime.ToString("ddd, dd MMM yyyy h:mm tt")">
+                                        <b>@s.StartTime.ToString("h:mm tt")</b>
+                                        <span class="md-time-left">@(a == "sold" ? "Sold out" : left + " seats left")</span>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+
+    <div class="md-empty cl-none" hidden>
+        <i class="bi bi-calendar-x"></i>
+        <p>No movies match on this date. Try another date or change the filter.</p>
+    </div>
+
+    @* ---------------- Cinema details ---------------- *@
+    <button type="button" class="md-details-head" id="cl-details" data-bs-toggle="collapse" data-bs-target="#details-@c.Id">
+        <i class="bi bi-building"></i> Cinema details <i class="bi bi-chevron-up md-chev"></i>
+    </button>
+    <div class="collapse show" id="details-@c.Id">
+        <h3>Cinema Address</h3>
+        <p>@c.Address, @c.State</p>
+
+        @if (c.Phone != null)
+        {
+            <h3>Contact</h3>
+            <p><a href="tel:@c.Phone">@c.Phone</a></p>
+        }
+
+        <h3>Halls</h3>
+        <p>@(Model.Halls.Count == 0 ? "-" : string.Join(", ", Model.Halls))</p>
+    </div>
+</section>

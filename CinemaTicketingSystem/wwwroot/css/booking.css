@@ -1,0 +1,184 @@
+/* ==========================================================================
+   Booking: checkout + confirmation (PIC: Loong Qian Xing)
+   ========================================================================== */
+
+.bk {
+    max-width: 760px;
+    margin: 0 auto;
+    font-family: 'Poppins', sans-serif;
+}
+
+.bk-title {
+    font-size: 2rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.bk-timer {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .8rem 1.1rem;
+    margin-bottom: 1.25rem;
+    border-radius: .5rem;
+    background: rgba(242, 194, 48, .12);
+    color: #f2c230;
+}
+
+.bk-timer b {
+    font-size: 1.1rem;
+}
+
+.bk-timer.urgent {
+    background: rgba(220, 53, 69, .15);
+    color: var(--brand);
+}
+
+.bk-card {
+    padding: 1.75rem;
+    border-radius: 1rem;
+    background: #1c1c1c;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+
+.bk-movie {
+    display: flex;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+    color: #ccc;
+    font-size: .95rem;
+}
+
+.bk-movie img {
+    width: 90px;
+    border-radius: .4rem;
+}
+
+.bk-movie h2 {
+    color: #fff;
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin-bottom: .2rem;
+}
+
+.bk-meta {
+    margin-bottom: .6rem;
+    color: #999;
+}
+
+.bk-movie i {
+    width: 1.3rem;
+    display: inline-block;
+}
+
+.bk-table {
+    width: 100%;
+    margin-bottom: 1.5rem;
+}
+
+.bk-table th {
+    padding: .5rem 0;
+    border-bottom: 1px solid #333;
+    color: #999;
+    font-weight: 500;
+    font-size: .85rem;
+    text-transform: uppercase;
+}
+
+.bk-table td {
+    padding: .65rem 0;
+    border-bottom: 1px solid #2a2a2a;
+}
+
+.bk-table tfoot td {
+    border: 0;
+    padding-top: 1rem;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--brand);
+}
+
+.bk-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: .3rem;
+    border-radius: 50%;
+    vertical-align: -1px;
+}
+
+.bk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+.bk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .85rem 1.8rem;
+    border-radius: .35rem;
+    border: 1px solid transparent;
+    font-size: 1rem;
+    text-decoration: none;
+    color: #fff;
+    background: none;
+    transition: background .15s, border-color .15s;
+}
+
+.bk-btn-outline {
+    border-color: #666;
+}
+
+.bk-btn-outline:hover {
+    border-color: #fff;
+    color: #fff;
+}
+
+.bk-btn-primary {
+    background: var(--brand);
+}
+
+.bk-btn-primary:hover {
+    background: #e4505e;
+    color: #fff;
+}
+
+.bk-btn:disabled {
+    opacity: .6;
+}
+
+.bk-note {
+    margin: 1rem 0 0;
+    text-align: right;
+    font-size: .8rem;
+    color: #777;
+}
+
+.bk-done {
+    text-align: center;
+    margin: 1rem 0 2rem;
+}
+
+.bk-done i {
+    font-size: 4rem;
+    color: #3fb950;
+}
+
+.bk-done h1 {
+    font-size: 2rem;
+    font-weight: 600;
+    margin: .5rem 0;
+}
+
+.bk-done p {
+    color: #aaa;
+}
+
+@media (max-width: 575.98px) {
+    .bk-card { padding: 1.25rem; }
+    .bk-movie img { width: 70px; }
+    .bk-actions .bk-btn, .bk-actions form, .bk-actions form .bk-btn { width: 100%; justify-content: center; }
+}

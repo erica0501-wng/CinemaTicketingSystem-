@@ -1,0 +1,36 @@
+@* Paging bar for AJAX lists (Movie / Cinema / Showtime — PIC: Erica Wong Xiao Yun)
+   Usage: <partial name="_Pager" model="@((Model.Page, Model.TotalPages, Model.From, Model.To, Model.TotalCount))" /> *@
+@model (int Page, int TotalPages, int From, int To, int TotalCount)
+@{
+    // Show at most 5 page numbers around the current page
+    int first = Math.Max(1, Model.Page - 2);
+    int last = Math.Min(Model.TotalPages, first + 4);
+    first = Math.Max(1, last - 4);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+    <span class="text-body-secondary small">Showing @Model.From–@Model.To of @Model.TotalCount</span>
+    @if (Model.TotalPages > 1)
+    {
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.Page == 1 ? "disabled" : "")">
+                <a class="page-link" href="#" data-page="1" title="First">&laquo;</a>
+            </li>
+            <li class="page-item @(Model.Page == 1 ? "disabled" : "")">
+                <a class="page-link" href="#" data-page="@(Model.Page - 1)" title="Previous">&lsaquo;</a>
+            </li>
+            @for (int p = first; p <= last; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")">
+                    <a class="page-link" href="#" data-page="@p">@p</a>
+                </li>
+            }
+            <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="#" data-page="@(Model.Page + 1)" title="Next">&rsaquo;</a>
+            </li>
+            <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="#" data-page="@Model.TotalPages" title="Last">&raquo;</a>
+            </li>
+        </ul>
+    }
+</div>

@@ -1,0 +1,79 @@
+@* Showtime table + paging. Returned alone for AJAX requests (see ShowtimeController.Index). *@
+@model PagedList<Showtime>
+@{
+    string sort = ViewBag.Sort;
+    string dir = ViewBag.Dir;
+    Dictionary<int, int> sold = ViewBag.Sold;
+    Dictionary<int, int> capacity = ViewBag.Capacity;
+    var now = DateTime.Now;
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>ID</th>
+                @SortHeader.Th(sort, dir, "movie", "Movie")
+                @SortHeader.Th(sort, dir, "hall", "Cinema / Hall")
+                @SortHeader.Th(sort, dir, "start", "Date & Time")
+                <th class="text-center">Sold</th>
+                @SortHeader.Th(sort, dir, "status", "Status")
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model.Items)
+            {
+                var n = sold.GetValueOrDefault(s.Id);
+                var cap = capacity.GetValueOrDefault(s.HallId);
+                var pct = cap == 0 ? 0 : n * 100 / cap;
+                <tr>
+                    <td>@s.Id</td>
+                    <td>
+                        <a href="/Showtime/Detail/@s.Id">@s.Movie.Title</a>
+                        <span class="badge @Badge.Rating(s.Movie.Classification)">@s.Movie.Classification</span>
+                    </td>
+                    <td>@s.Hall.Cinema.Name<div class="small text-body-secondary">@s.Hall.Name</div></td>
+                    <td class="text-nowrap">
+                        @s.StartTime.ToString("ddd, dd MMM yyyy")
+                        <div class="small text-body-secondary">@s.StartTime.ToString("h:mm tt") – @s.EndTime.ToString("h:mm tt")</div>
+                    </td>
+                    <td class="text-center" style="min-width:110px">
+                        <div class="small">@n / @cap</div>
+                        <div class="progress" style="height:5px">
+                            <div class="progress-bar bg-danger" style="width:@pct%"></div>
+                        </div>
+                    </td>
+                    <td><span class="badge @Badge.Showtime(s.Status)">@s.Status</span></td>
+                    <td class="text-end text-nowrap">
+                        <a href="/Showtime/Detail/@s.Id" class="btn btn-sm btn-outline-secondary" title="Detail"><i class="bi bi-eye"></i></a>
+                        @if (s.Status == ShowtimeStatus.Scheduled)
+                        {
+                            <a href="/Showtime/Edit/@s.Id" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                            if (s.StartTime > now)
+                            {
+                                <button class="btn btn-sm btn-outline-warning" title="Cancel showtime" data-post="/Showtime/Cancel/@s.Id"
+                                        data-confirm="Cancel this showtime? All its bookings will be cancelled and members will be notified by email and SMS.">
+                                    <i class="bi bi-x-circle"></i>
+                                </button>
+                            }
+                        }
+                        @if (n == 0)
+                        {
+                            <button class="btn btn-sm btn-outline-danger" title="Delete" data-post="/Showtime/Delete/@s.Id"
+                                    data-confirm="Delete showtime #@s.Id? This cannot be undone.">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.TotalCount == 0)
+            {
+                <tr><td colspan="7" class="text-center text-body-secondary py-4">No records found.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_Pager" model="@((Model.Page, Model.TotalPages, Model.From, Model.To, Model.TotalCount))" />

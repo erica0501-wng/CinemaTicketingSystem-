@@ -1,0 +1,54 @@
+@model PagedList<Movie>
+@{
+    ViewBag.Title = "Movie Maintenance";
+    List<Genre> genres = ViewBag.Genres;
+    int? genre = ViewBag.Genre;
+    string? status = ViewBag.Status;
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/cinema.css" asp-append-version="true">
+}
+
+@Html.AntiForgeryToken()
+
+<form id="filter" action="/Movie/Manage" method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-md-4">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search title or language" autocomplete="off">
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="genre" class="form-select">
+            <option value="">All genres</option>
+            @foreach (var g in genres)
+            {
+                <option value="@g.Id" selected="@(genre == g.Id)">@g.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="status" class="form-select">
+            <option value="">All status</option>
+            @foreach (var s in MovieStatus.All)
+            {
+                <option value="@s" selected="@(status == s)">@s</option>
+            }
+        </select>
+    </div>
+    <input type="hidden" name="sort" value="@ViewBag.Sort">
+    <input type="hidden" name="dir" value="@ViewBag.Dir">
+    <input type="hidden" name="page" value="@Model.Page">
+    <div class="col-md-4 text-md-end">
+        <a href="/Movie/Create" class="btn btn-danger"><i class="bi bi-plus-lg"></i> New Movie</a>
+    </div>
+</form>
+
+<div id="list">
+    <partial name="_Manage" model="Model" />
+</div>
+
+@section foot {
+    <script src="/js/cinema.js" asp-append-version="true"></script>
+}

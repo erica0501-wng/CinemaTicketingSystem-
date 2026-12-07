@@ -1,0 +1,136 @@
+@model SeatMapVM
+@{
+    var s = Model.Showtime;
+    var m = s.Movie;
+    var c = s.Hall.Cinema;
+    ViewBag.Title = "Seat Availability";
+    ViewBag.HideTitle = true;
+    ViewBag.HideBack = true;     // Back arrow is drawn inside the banner
+    List<SeatCategory> categories = ViewBag.Categories;
+    List<Showtime> others = ViewBag.Others;
+    bool bookable = s.Status == ShowtimeStatus.Scheduled && s.StartTime > DateTime.Now;
+    var poster = m.PosterURL != null ? "/posters/" + m.PosterURL : "/images/no-poster.svg";
+
+    // e.g. "Sat 5 Dec, 12:15AM (Sun 6 Dec)" — the night before for after-midnight shows
+    var when = s.StartTime.ToString("ddd d MMM, h:mmtt");
+    if (s.StartTime.Hour < 6) when = s.StartTime.AddDays(-1).ToString("ddd d MMM") + ", " + s.StartTime.ToString("h:mmtt") + $" ({s.StartTime:ddd d MMM})";
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/seat-plan.css" asp-append-version="true">
+}
+
+@* ---------------- Movie / cinema banner ---------------- *@
+<section class="sp-banner">
+    <div class="container sp-banner-inner">
+        <a href="/Movie/Detail/@m.Id" class="sp-back" data-back title="Back"><i class="bi bi-chevron-left"></i></a>
+        <a href="/Movie/Detail/@m.Id"><img src="@poster" class="poster" alt="@m.Title"></a>
+        <div>
+            <h1><a href="/Movie/Detail/@m.Id">@m.Title.ToUpper()</a></h1>
+            <div class="sp-meta">
+                <span>@m.Classification</span>
+                <span>@MovieText.Language(m.Language)</span>
+                <span>@(m.DurationMinutes / 60) h @(m.DurationMinutes % 60) m</span>
+                <span>@s.Hall.Name.ToUpper()</span>
+            </div>
+            <div class="sp-line"><i class="bi bi-geo-alt"></i> @c.State - @c.Name</div>
+            <div class="sp-line"><i class="bi bi-calendar-event"></i> @when at @s.Hall.Name.ToUpper()</div>
+        </div>
+    </div>
+</section>
+
+@* ---------------- Other showtimes (same movie, cinema and day) ---------------- *@
+<section class="sp-times-bar">
+    <div class="container">
+        <h2>Available Showtimes</h2>
+        <div class="sp-times">
+            @foreach (var o in others)
+            {
+                <a href="/Movie/Seats/@o.Id" class="sp-time @(o.Id == s.Id ? "active" : "")">
+                    <b>@o.StartTime.ToString("h:mm tt")</b>
+                    <span>@o.Hall.Name.ToUpper()</span>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+@* ---------------- Seat plan ---------------- *@
+<section class="sp-stage">
+    <div class="sp-tools">
+        <button type="button" id="sp-reset" title="Reset zoom"><i class="bi bi-arrow-counterclockwise"></i> RESET</button>
+        <button type="button" id="sp-out" title="Zoom out"><i class="bi bi-zoom-out"></i></button>
+        <span id="sp-zoom">100%</span>
+        <button type="button" id="sp-in" title="Zoom in"><i class="bi bi-zoom-in"></i></button>
+    </div>
+
+    <div class="sp-viewport">
+        <div class="sp-plan" id="sp-plan">
+            <div class="sp-screen"></div>
+            <div class="sp-screen-label">SCREEN</div>
+
+            <div id="seatmap" data-url="/Movie/Seats/@s.Id">
+                <partial name="_SeatPlan" model="Model" />
+            </div>
+        </div>
+    </div>
+
+    @* Legend: seat categories (with price of this showtime) + states *@
+    <div class="sp-legend">
+        @foreach (var cat in categories)
+        {
+            <span>
+                <i class="sp-dot" style="--seat-color:@cat.Color"></i> @cat.Name
+                @if (Model.Prices.TryGetValue(cat.Id, out var p)) { <b>RM @p.ToString("N2")</b> }
+            </span>
+        }
+        <span><i class="sp-dot booked"></i> Booked</span>
+        <span><i class="sp-dot held"></i> On hold</span>
+    </div>
+
+    @* Selection: members and guests (guests log in on Confirm). Admins only view. *@
+    @{
+        bool canSelect = bookable && !User.IsInRole(Roles.Admin);
+    }
+    <div class="sp-action">
+        @if (!bookable)
+        {
+            <span class="sp-btn disabled">@(s.Status == ShowtimeStatus.Scheduled ? "This showtime has started" : "Showtime " + s.Status.ToLower())</span>
+        }
+        else if (!canSelect)
+        {
+            <a href="/Showtime/Detail/@s.Id" class="sp-btn">Manage Showtime</a>
+        }
+        else
+        {
+            <span class="sp-hint"><i class="bi bi-hand-index"></i> Tap the seats you want (max @CinemaTicketingSystem.Controllers.BookingController.MaxSeats)</span>
+        }
+    </div>
+</section>
+
+@if (canSelect)
+{
+    @* ---------------- Selection bar (fixed at the bottom) ---------------- *@
+    <form method="post" action="/Booking/Hold" class="sp-bar" id="sp-bar" hidden
+          data-member="@(User.IsInRole(Roles.Member) ? "1" : "0")" data-max="@CinemaTicketingSystem.Controllers.BookingController.MaxSeats"
+          data-login="/Account/Login?ReturnUrl=@Uri.EscapeDataString("/Movie/Seats/" + s.Id + "?seats=")">
+        <input type="hidden" name="showtimeId" value="@s.Id">
+        <div class="sp-bar-inner container">
+            <div class="sp-bar-info">
+                <span class="sp-bar-label">Seat Selection</span>
+                <span id="sp-bar-types"></span>
+                <span id="sp-bar-codes"></span>
+            </div>
+            <b class="sp-bar-total" id="sp-bar-total">RM 0.00</b>
+            <button type="submit" class="sp-confirm">
+                <b>Confirm</b> - <span id="sp-bar-count">0 ticket(s)</span>
+            </button>
+        </div>
+        <div id="sp-bar-ids"></div>
+    </form>
+}
+
+@section foot {
+    <script src="/js/seat-plan.js" asp-append-version="true"></script>
+    <script src="/js/booking-seat.js" asp-append-version="true"></script>
+}

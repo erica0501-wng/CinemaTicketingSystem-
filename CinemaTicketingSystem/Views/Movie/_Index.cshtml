@@ -1,0 +1,54 @@
+@* Movie cards + paging. Returned alone for AJAX requests (see MovieController.Index). *@
+@model PagedList<Movie>
+
+@if (Model.TotalCount == 0)
+{
+    <div class="text-center text-body-secondary py-5">
+        <i class="bi bi-film display-4"></i>
+        <p class="mt-2">No movies found. Try another keyword or filter.</p>
+    </div>
+}
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-4">
+    @foreach (var m in Model.Items)
+    {
+        var poster = m.PosterURL != null ? "/posters/" + m.PosterURL : "/images/no-poster.svg";
+        var soon = m.Status == MovieStatus.ComingSoon;
+
+        <div class="col">
+            <div class="lc-card">
+                <div class="lc-media">
+                    <img class="poster" src="@poster" alt="@m.Title" loading="lazy">
+                    @if (soon)
+                    {
+                        <span class="lc-flag">Coming Soon</span>
+                    }
+
+                    @* Hover overlay *@
+                    <div class="lc-overlay">
+                        @if (soon)
+                        {
+                            <a href="/Movie/Detail/@m.Id" class="lc-buy">Release @m.ReleaseDate.ToString("dd MMM")</a>
+                        }
+                        else
+                        {
+                            <a href="/Movie/Detail/@m.Id#showtimes" class="lc-buy">Buy Tickets</a>
+                        }
+                        <a href="/Movie/Detail/@m.Id" class="lc-more">More Info <i class="bi bi-arrow-right"></i></a>
+
+                        <div class="lc-tags">
+                            <span><i class="bi bi-tag"></i> @m.Genre.Name</span>
+                            <span><i class="bi bi-clock"></i> @MovieText.Duration(m.DurationMinutes)</span>
+                            <span title="@m.Language"><i class="bi bi-chat"></i> @MovieText.Language(m.Language)</span>
+                            <span><i class="bi bi-person-badge"></i> @m.Classification</span>
+                        </div>
+                    </div>
+                </div>
+
+                <a href="/Movie/Detail/@m.Id" class="lc-name">@m.Title</a>
+            </div>
+        </div>
+    }
+</div>
+
+<partial name="_Pager" model="@((Model.Page, Model.TotalPages, Model.From, Model.To, Model.TotalCount))" />
