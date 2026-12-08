@@ -1,0 +1,464 @@
+/* ==========================================================================
+   Seat availability page /Movie/Seats/5 (PIC: Erica Wong Xiao Yun)
+   ========================================================================== */
+
+body {
+    overflow-x: clip;               /* full-width bands use 100vw */
+}
+
+.sp-banner,
+.sp-times-bar {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    font-family: 'Poppins', sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   Banner (movie + cinema + time)
+   -------------------------------------------------------------------------- */
+.sp-banner {
+    margin-top: -1.5rem;            /* cancel <main> top padding */
+    padding: 1rem 0;
+    background: linear-gradient(90deg, #b8102a, var(--brand) 60%, #e85a68);
+    color: #fff;
+}
+
+.sp-banner-inner {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.sp-banner img {
+    width: 88px;
+    border-radius: .3rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
+}
+
+.sp-banner h1 {
+    margin: 0 0 .3rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+.sp-banner h1 a {
+    color: #fff;
+    text-decoration: none;
+}
+
+.sp-meta {
+    display: flex;
+    flex-wrap: wrap;
+    font-size: .85rem;
+    margin-bottom: .6rem;
+}
+
+.sp-meta span + span::before {
+    content: '·';
+    margin: 0 .7rem;
+    opacity: .8;
+}
+
+.sp-line {
+    font-size: .9rem;
+    margin-top: .3rem;
+}
+
+.sp-line i {
+    width: 1.4rem;
+    display: inline-block;
+}
+
+/* --------------------------------------------------------------------------
+   Available showtimes
+   -------------------------------------------------------------------------- */
+.sp-times-bar {
+    padding: 1.25rem 0 1.5rem;
+    background: #1f1f1f;
+}
+
+.sp-times-bar h2 {
+    font-size: .95rem;
+    font-weight: 500;
+    color: var(--brand);
+    margin-bottom: .75rem;
+}
+
+.sp-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem;
+}
+
+.sp-time {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 82px;
+    padding: .35rem .3rem;
+    border: 1px solid #777;
+    border-radius: .25rem;
+    color: #fff;
+    text-decoration: none;
+    font-size: .8rem;
+    transition: border-color .15s, background .15s;
+}
+
+.sp-time b {
+    font-weight: 500;
+    width: 100%;
+    padding-bottom: .25rem;
+    margin-bottom: .25rem;
+    border-bottom: 1px solid #555;
+    text-align: center;
+}
+
+.sp-time:hover {
+    border-color: var(--brand);
+    color: #fff;
+}
+
+.sp-time.active {
+    border-color: var(--brand);
+    background: rgba(220, 53, 69, .3);
+    color: #ffd0d5;
+}
+
+/* --------------------------------------------------------------------------
+   Stage: tools, screen, seats
+   -------------------------------------------------------------------------- */
+.sp-stage {
+    font-family: 'Poppins', sans-serif;
+    padding-top: 1.25rem;
+}
+
+.sp-tools {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: .6rem;
+    font-size: .8rem;
+    color: #ccc;
+}
+
+.sp-tools button {
+    border: 0;
+    background: none;
+    color: var(--brand);
+    font-size: .85rem;
+    padding: .2rem .3rem;
+}
+
+.sp-tools button:hover {
+    color: #fff;
+}
+
+#sp-reset {
+    color: #ccc;
+    margin-right: .75rem;
+}
+
+.sp-viewport {
+    overflow-x: auto;
+    padding: 1.5rem 0 .5rem;
+}
+
+.sp-plan {
+    min-width: max-content;
+    margin: 0 auto;
+}
+
+/* Curved glowing screen */
+.sp-screen {
+    width: min(620px, 80vw);
+    height: 46px;
+    margin: 0 auto;
+    border-top: 8px solid #fff;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    filter: drop-shadow(0 -2px 12px rgba(255, 255, 255, .7)) drop-shadow(0 10px 24px rgba(255, 255, 255, .25));
+}
+
+.sp-screen-label {
+    text-align: center;
+    margin: -.4rem 0 1.75rem;
+    letter-spacing: .5em;
+    font-size: 1.35rem;
+    color: #bbb;
+}
+
+.sp-rows {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .6rem;
+}
+
+.sp-row {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+}
+
+.sp-label {
+    width: 2.5rem;
+    text-align: center;
+    font-size: .7rem;
+    color: #6f8fb8;
+    user-select: none;
+}
+
+/* One seat: round icon */
+.sp-seat {
+    --seat-color: #d9b46a;
+    width: 26px;
+    height: 26px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--seat-color);
+    color: #1a1a1a;
+    font-size: 15px;
+    line-height: 1;
+}
+
+.sp-seat.gap {
+    background: none;
+}
+
+.sp-seat.booked {
+    background: #3b3b3b;
+    color: #6a6a6a;
+}
+
+.sp-seat.held {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px #f2c230;
+    color: #f2c230;
+}
+
+.sp-seat.off {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px #444;
+    color: #555;
+}
+
+/* Couple seats: two seats joined by a bar */
+.sp-couple {
+    position: relative;
+    display: inline-flex;
+    gap: 6px;
+}
+
+.sp-couple::before {
+    content: '';
+    position: absolute;
+    left: 13px;
+    right: 13px;
+    top: 50%;
+    height: 4px;
+    transform: translateY(-50%);
+    background: var(--seat-color);
+}
+
+.sp-couple .sp-seat {
+    position: relative;
+}
+
+.sp-couple:has(.booked)::before {
+    background: #3b3b3b;
+}
+
+.sp-status {
+    margin: 1.5rem 0 0;
+    text-align: center;
+    font-size: .85rem;
+    color: #999;
+}
+
+.sp-status b {
+    color: #3fb950;
+}
+
+/* Legend */
+.sp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .75rem 1.75rem;
+    margin-top: 1.25rem;
+    font-size: .85rem;
+    color: #ccc;
+}
+
+.sp-legend b {
+    color: #fff;
+    margin-left: .2rem;
+}
+
+.sp-dot {
+    --seat-color: #d9b46a;
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-right: .35rem;
+    vertical-align: -2px;
+    border-radius: 50%;
+    background: var(--seat-color);
+}
+
+.sp-dot.booked { background: #3b3b3b; }
+.sp-dot.held   { background: none; box-shadow: inset 0 0 0 2px #f2c230; }
+
+/* Book button */
+.sp-action {
+    text-align: center;
+    margin: 2rem 0 1rem;
+}
+
+.sp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .8rem 2.5rem;
+    border-radius: .3rem;
+    background: #2a2a2a;
+    color: #fff;
+    text-decoration: none;
+    font-size: .95rem;
+    transition: background .15s;
+}
+
+.sp-btn:hover {
+    background: var(--brand);
+    color: #fff;
+}
+
+.sp-btn.disabled {
+    opacity: .6;
+    pointer-events: none;
+}
+
+@media (max-width: 575.98px) {
+    .sp-banner img { width: 64px; }
+    .sp-banner h1 { font-size: 1.1rem; }
+}
+
+.sp-back {
+    color: #fff;
+    font-size: 1.5rem;
+    text-decoration: none;
+    transition: transform .15s;
+}
+
+.sp-back:hover {
+    color: #fff;
+    transform: translateX(-3px);
+}
+
+/* --------------------------------------------------------------------------
+   Seat selection (booking-seat.js — PIC: Loong Qian Xing)
+   -------------------------------------------------------------------------- */
+.sp-seat.free {
+    cursor: pointer;
+    transition: transform .12s, filter .12s;
+}
+
+.sp-seat.free:hover {
+    transform: scale(1.12);
+    filter: brightness(1.15);
+}
+
+/* Selected: blue with a tick */
+.sp-seat.selected {
+    background: #0b4a8b;
+    color: #f2c230;
+}
+
+.sp-seat.selected i::before {
+    content: "\F633";               /* bi-check-lg */
+}
+
+.sp-couple:has(.selected)::before {
+    background: #0b4a8b;
+}
+
+.sp-hint {
+    color: #999;
+    font-size: .9rem;
+}
+
+/* Bottom bar */
+.sp-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1030;
+    padding: 1.25rem 0;
+    border-radius: 2rem 2rem 0 0;
+    background: #2b2b2b;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, .6);
+    font-family: 'Poppins', sans-serif;
+    animation: sp-up .25s ease;
+}
+
+@keyframes sp-up {
+    from { transform: translateY(100%); }
+}
+
+.sp-bar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+}
+
+.sp-bar-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 200px;
+    line-height: 1.35;
+}
+
+.sp-bar-label {
+    color: #ccc;
+    font-size: 1.05rem;
+}
+
+#sp-bar-types,
+#sp-bar-codes {
+    color: var(--brand);
+    font-size: 1.05rem;
+}
+
+.sp-bar-total {
+    color: var(--brand);
+    font-size: 1.15rem;
+}
+
+.sp-confirm {
+    min-width: 280px;
+    padding: 1rem 2rem;
+    border: 0;
+    border-radius: .3rem;
+    background: var(--brand);
+    color: #fff;
+    font-size: 1.15rem;
+    transition: background .15s;
+}
+
+.sp-confirm:hover {
+    background: #e4505e;
+}
+
+/* Leave room so the bar never hides the last row */
+body:has(.sp-bar:not([hidden])) main {
+    padding-bottom: 9rem !important;
+}
+
+@media (max-width: 575.98px) {
+    .sp-confirm { min-width: 0; width: 100%; }
+}

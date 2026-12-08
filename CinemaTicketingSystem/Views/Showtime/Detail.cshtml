@@ -1,0 +1,137 @@
+@model Showtime
+@{
+    ViewBag.Title = $"Showtime #{Model.Id}";
+    SeatMapVM seatMap = ViewBag.SeatMap;
+    List<Booking> bookings = ViewBag.Bookings;
+    var now = DateTime.Now;
+    var active = bookings.Where(b => b.Status != BookingStatus.Cancelled).ToList();
+    var sold = active.Sum(b => b.Tickets.Count);
+    var revenue = bookings.Where(b => b.Status == BookingStatus.Paid).Sum(b => b.TotalAmount);
+    var capacity = seatMap.Seats.Count(s => s.IsActive);
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/cinema.css" asp-append-version="true">
+}
+
+@Html.AntiForgeryToken()
+
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-body d-flex gap-3">
+                <img src="@(Model.Movie.PosterURL != null ? "/posters/" + Model.Movie.PosterURL : "/images/no-poster.svg")" class="poster rounded" style="width:110px" alt="">
+                <div>
+                    <h2 class="h5">
+                        <a href="/Movie/Detail/@Model.MovieId" class="link-body-emphasis text-decoration-none">@Model.Movie.Title</a>
+                        <span class="badge @Badge.Rating(Model.Movie.Classification)">@Model.Movie.Classification</span>
+                    </h2>
+                    <dl class="row mb-0 small">
+                        <dt class="col-4">Status</dt>
+                        <dd class="col-8"><span class="badge @Badge.Showtime(Model.Status)">@Model.Status</span></dd>
+                        <dt class="col-4">Cinema</dt>
+                        <dd class="col-8"><a href="/Cinema/Detail/@Model.Hall.CinemaId">@Model.Hall.Cinema.Name</a>, @Model.Hall.Name</dd>
+                        <dt class="col-4">Date</dt>
+                        <dd class="col-8">@Model.StartTime.ToString("dddd, dd MMM yyyy")</dd>
+                        <dt class="col-4">Time</dt>
+                        <dd class="col-8">@Model.StartTime.ToString("h:mm tt") – @Model.EndTime.ToString("h:mm tt") (@Model.Movie.DurationMinutes min)</dd>
+                        <dt class="col-4">Prices</dt>
+                        <dd class="col-8">
+                            @foreach (var p in Model.Prices.OrderBy(p => p.Price))
+                            {
+                                <div><span class="legend" style="background:@p.SeatCategory.Color"></span>@p.SeatCategory.Name: RM @p.Price.ToString("N2")</div>
+                            }
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="row g-3 mb-3 text-center">
+            <div class="col-4"><div class="card"><div class="card-body p-2"><div class="fs-4 fw-bold">@sold / @capacity</div><div class="small text-body-secondary">Tickets sold</div></div></div></div>
+            <div class="col-4"><div class="card"><div class="card-body p-2"><div class="fs-4 fw-bold">@active.Count</div><div class="small text-body-secondary">Bookings</div></div></div></div>
+            <div class="col-4"><div class="card"><div class="card-body p-2"><div class="fs-4 fw-bold">RM @revenue.ToString("N0")</div><div class="small text-body-secondary">Revenue</div></div></div></div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            @if (Model.Status == ShowtimeStatus.Scheduled)
+            {
+                <a href="/Showtime/Edit/@Model.Id" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
+                if (Model.StartTime > now)
+                {
+                    <button class="btn btn-outline-warning" data-post="/Showtime/Cancel/@Model.Id"
+                            data-confirm="Cancel this showtime? @active.Count booking(s) will be cancelled and the members will be notified by email and SMS.">
+                        <i class="bi bi-x-circle"></i> Cancel Showtime
+                    </button>
+                }
+                if (Model.EndTime <= now)
+                {
+                    <button class="btn btn-outline-secondary" data-post="/Showtime/Complete/@Model.Id"><i class="bi bi-check2-all"></i> Mark Completed</button>
+                }
+            }
+            @if (bookings.Count == 0)
+            {
+                <button class="btn btn-outline-danger" data-post="/Showtime/Delete/@Model.Id" data-confirm="Delete this showtime? This cannot be undone.">
+                    <i class="bi bi-trash"></i> Delete
+                </button>
+            }
+            <a href="/Movie/Seats/@Model.Id" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-up-right"></i> Public seat view</a>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5 mb-3">Seat Availability</h2>
+<div class="card mb-4">
+    <div class="card-body">
+        <partial name="~/Views/Movie/_SeatMap.cshtml" model="seatMap" />
+    </div>
+</div>
+
+<h2 class="h5 mb-3">Bookings (@bookings.Count)</h2>
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Member</th>
+                <th>Seats</th>
+                <th class="text-end">Amount</th>
+                <th>Booked</th>
+                <th>Status</th>
+                <th class="text-end">E-Receipt</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in bookings)
+            {
+                <tr>
+                    <td>@b.Id</td>
+                    <td>
+                        <a href="/User/Detail/@b.MemberId">@b.Member.Name</a>
+                        <div class="small text-body-secondary">@b.Member.Email @(b.Member.Phone != null ? " · " + b.Member.Phone : "")</div>
+                    </td>
+                    <td>@string.Join(", ", b.Tickets.OrderBy(t => t.Seat.Row).ThenBy(t => t.Seat.Number).Select(t => t.Seat.Code))</td>
+                    <td class="text-end text-nowrap">RM @b.TotalAmount.ToString("N2")</td>
+                    <td class="small text-nowrap">@b.BookingTime.ToString("dd MMM yyyy, h:mm tt")</td>
+                    <td><span class="badge @Badge.Booking(b.Status)">@b.Status</span></td>
+                    <td class="text-end">
+                        @if (b.Status == BookingStatus.Paid)
+                        {
+                            <button class="btn btn-sm btn-outline-secondary" data-post="/Showtime/SendReceipt/@b.Id"
+                                    data-confirm="Email the e-receipt to @b.Member.Email?" title="Email e-receipt">
+                                <i class="bi bi-envelope"></i> Send
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (bookings.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-body-secondary py-4">No bookings yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

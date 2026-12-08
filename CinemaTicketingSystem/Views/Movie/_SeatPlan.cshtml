@@ -1,0 +1,72 @@
+@* Public seat plan of one showtime (Movie/Seats). Returned alone for the AJAX auto refresh.
+   Couple seats next to each other are drawn as one joined pair. *@
+@model SeatMapVM
+@{
+    var hall = Model.Showtime.Hall;
+    var byRow = Model.Seats.GroupBy(s => s.Row).ToDictionary(g => g.Key, g => g.ToDictionary(s => s.Number));
+
+    bool IsCouple(Seat? s) => s != null && s.IsActive && s.SeatCategory.Name.Equals("Couple", StringComparison.OrdinalIgnoreCase);
+
+    (string Css, string Text) State(Seat seat) =>
+        !seat.IsActive ? ("off", "Not available")
+        : Model.Booked.Contains(seat.Id) ? ("booked", "Booked")
+        : Model.Held.Contains(seat.Id) ? ("held", "On hold")
+        : ("free", "Available");
+
+    string Title(Seat seat)
+    {
+        var price = Model.Prices.TryGetValue(seat.SeatCategoryId, out var p) ? $" · RM {p:N2}" : "";
+        return $"{seat.Code} · {seat.SeatCategory.Name}{price} · {State(seat).Text}";
+    }
+
+    // Ticket price of a seat: showtime price, otherwise the category default price
+    string Price(Seat seat) =>
+        (Model.Prices.TryGetValue(seat.SeatCategoryId, out var p) ? p : seat.SeatCategory.DefaultPrice)
+            .ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="sp-rows">
+    @* Row A is nearest the screen (same as the admin seat editor) *@
+    @for (int r = 0; r < hall.Rows; r++)
+    {
+        var row = ((char)('A' + r)).ToString();
+        byRow.TryGetValue(row, out var seats);
+
+        <div class="sp-row">
+            <span class="sp-label">@row</span>
+
+            @for (int n = 1; n <= hall.Columns; n++)
+            {
+                var seat = seats?.GetValueOrDefault(n);
+                if (seat == null)
+                {
+                    <span class="sp-seat gap"></span>
+                    continue;
+                }
+
+                var next = seats!.GetValueOrDefault(n + 1);
+                if (IsCouple(seat) && IsCouple(next))
+                {
+                    // Joined pair (n, n+1)
+                    <span class="sp-couple" style="--seat-color:@seat.SeatCategory.Color">
+                        <span class="sp-seat @State(seat).Css" title="@Title(seat)" data-id="@seat.Id" data-code="@seat.Code" data-price="@Price(seat)" data-cat="@seat.SeatCategory.Name"><i class="bi bi-person-fill"></i></span>
+                        <span class="sp-seat @State(next!).Css" title="@Title(next!)" data-id="@next!.Id" data-code="@next!.Code" data-price="@Price(next!)" data-cat="@next!.SeatCategory.Name"><i class="bi bi-person-fill"></i></span>
+                    </span>
+                    n++;
+                    continue;
+                }
+
+                var (css, _) = State(seat);
+                <span class="sp-seat @css" style="--seat-color:@seat.SeatCategory.Color" title="@Title(seat)" data-id="@seat.Id" data-code="@seat.Code" data-price="@Price(seat)" data-cat="@seat.SeatCategory.Name">
+                    @if (css == "off") { <i class="bi bi-x"></i> } else { <i class="bi bi-person-fill"></i> }
+                </span>
+            }
+
+            <span class="sp-label">@row</span>
+        </div>
+    }
+</div>
+
+<p class="sp-status">
+    <b>@Model.Available</b> seats available · updated @DateTime.Now.ToString("h:mm:ss tt")
+</p>

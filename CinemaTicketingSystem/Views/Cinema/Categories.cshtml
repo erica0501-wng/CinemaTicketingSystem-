@@ -1,0 +1,50 @@
+@model List<SeatCategory>
+@{
+    ViewBag.Title = "Seat Categories";
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/cinema.css" asp-append-version="true">
+}
+
+@Html.AntiForgeryToken()
+
+<div class="d-flex justify-content-end align-items-center mb-3">
+    <a href="/Cinema/CreateCategory" class="btn btn-danger"><i class="bi bi-plus-lg"></i> New Category</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Colour</th>
+                <th class="text-end">Default Price</th>
+                <th class="text-center">Seats Using</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td><span class="legend" style="background:@c.Color"></span> @c.Name</td>
+                    <td><code>@c.Color</code></td>
+                    <td class="text-end">RM @c.DefaultPrice.ToString("N2")</td>
+                    <td class="text-center">@c.Seats.Count</td>
+                    <td class="text-end text-nowrap">
+                        <a href="/Cinema/EditCategory/@c.Id" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                        <button class="btn btn-sm btn-outline-danger" title="Delete" data-post="/Cinema/DeleteCategory/@c.Id"
+                                data-confirm="Delete seat category &quot;@c.Name&quot;?">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<p class="small text-body-secondary">
+    The default price is suggested automatically when a new showtime is created. Each showtime can still set its own price.
+</p>

@@ -1,0 +1,60 @@
+@* Movie table + paging. Returned alone for AJAX requests (see MovieController.Manage). *@
+@model PagedList<Movie>
+@{
+    string sort = ViewBag.Sort;
+    string dir = ViewBag.Dir;
+    Dictionary<int, int> upcoming = ViewBag.Upcoming;
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                @SortHeader.Th(sort, dir, "id", "ID")
+                <th></th>
+                @SortHeader.Th(sort, dir, "title", "Title")
+                @SortHeader.Th(sort, dir, "genre", "Genre")
+                @SortHeader.Th(sort, dir, "rating", "Rating")
+                @SortHeader.Th(sort, dir, "duration", "Duration")
+                @SortHeader.Th(sort, dir, "release", "Release")
+                @SortHeader.Th(sort, dir, "status", "Status")
+                <th class="text-center">Upcoming<br>Showtimes</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var m in Model.Items)
+            {
+                <tr>
+                    <td>@m.Id</td>
+                    <td><img src="@(m.PosterURL != null ? "/posters/" + m.PosterURL : "/images/no-poster.svg")" class="poster-sm" alt=""></td>
+                    <td><a href="/Movie/Detail/@m.Id">@m.Title</a><div class="small text-body-secondary">@m.Language</div></td>
+                    <td>@m.Genre.Name</td>
+                    <td><span class="badge @Badge.Rating(m.Classification)">@m.Classification</span></td>
+                    <td class="text-nowrap">@m.DurationMinutes min</td>
+                    <td class="text-nowrap">@m.ReleaseDate.ToString("dd MMM yyyy")</td>
+                    <td><span class="badge @Badge.Movie(m.Status)">@m.Status</span></td>
+                    <td class="text-center">@upcoming.GetValueOrDefault(m.Id)</td>
+                    <td class="text-end text-nowrap">
+                        <a href="/Movie/Detail/@m.Id" class="btn btn-sm btn-outline-secondary" title="Detail"><i class="bi bi-eye"></i></a>
+                        <a href="/Movie/Edit/@m.Id" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                        @if (m.Status != MovieStatus.Ended)
+                        {
+                            <a href="/Showtime/Create?movieId=@m.Id" class="btn btn-sm btn-outline-success" title="Add showtime"><i class="bi bi-calendar-plus"></i></a>
+                        }
+                        <button class="btn btn-sm btn-outline-danger" title="Delete" data-post="/Movie/Delete/@m.Id"
+                                data-confirm="Delete &quot;@m.Title&quot; together with its photos and showtimes? This cannot be undone.">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+            @if (Model.TotalCount == 0)
+            {
+                <tr><td colspan="10" class="text-center text-body-secondary py-4">No records found.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_Pager" model="@((Model.Page, Model.TotalPages, Model.From, Model.To, Model.TotalCount))" />

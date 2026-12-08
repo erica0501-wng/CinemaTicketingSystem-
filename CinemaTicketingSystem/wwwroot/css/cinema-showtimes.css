@@ -1,0 +1,290 @@
+/* ==========================================================================
+   Cinema showtimes page /Cinema/Showtimes (PIC: Erica Wong Xiao Yun)
+   Shares most styles with movie-detail.css (date strip, sidebar, time tiles)
+   ========================================================================== */
+
+/* Sidebar items are links here */
+a.md-cinema {
+    text-decoration: none;
+}
+
+#cl-panel.loading {
+    opacity: .4;
+    pointer-events: none;
+    transition: opacity .15s;
+}
+
+/* Panel header */
+.cl-panel .md-panel-head h2 {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+.cl-info {
+    color: #fff;
+    font-size: 1.2rem;
+}
+
+.cl-info:hover {
+    color: var(--brand);
+}
+
+.cl-filter-btn {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font-size: 1.05rem;
+}
+
+.cl-filter-btn i {
+    font-size: 1.3rem;
+}
+
+.cl-filter-btn:hover {
+    color: var(--brand);
+}
+
+.cl-filter-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 1rem;
+    background: var(--brand);
+    color: #fff;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   Movie rows
+   -------------------------------------------------------------------------- */
+.cl-movie {
+    display: flex;
+    gap: 3.25rem;
+    padding: 3.25rem 0;
+    border-top: 1px solid #333;
+}
+
+.cl-movie:first-child {
+    border-top: 0;
+    padding-top: .5rem;
+}
+
+.cl-poster {
+    position: relative;
+    flex: 0 0 280px;
+    align-self: flex-start;
+}
+
+.cl-poster img {
+    border-radius: .5rem;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .5);
+    transition: transform .2s;
+}
+
+.cl-poster:hover img {
+    transform: scale(1.02);
+}
+
+.cl-poster .md-rating {
+    position: absolute;
+    left: .6rem;
+    bottom: .6rem;
+}
+
+.cl-info-col {
+    flex: 1;
+    min-width: 0;
+}
+
+.cl-title {
+    font-weight: 700;
+    font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+    margin-bottom: .9rem;
+}
+
+.cl-title a {
+    color: #fff;
+    text-decoration: none;
+}
+
+.cl-title a:hover {
+    color: var(--brand);
+}
+
+.cl-meta {
+    font-size: 1.15rem;
+    margin-bottom: 1rem;
+}
+
+.cl-meta span {
+    margin: 0 .35rem;
+}
+
+.cl-more {
+    display: inline-flex;
+    align-items: center;
+    gap: .7rem;
+    color: #fff;
+    font-size: 1.1rem;
+    text-decoration: none;
+    margin-bottom: 2rem;
+}
+
+.cl-more i {
+    font-size: 1.4rem;
+}
+
+.cl-more:hover {
+    color: var(--brand);
+}
+
+.cl-hall {
+    margin-bottom: 1.5rem;
+}
+
+.cl-hall .md-times {
+    gap: 1.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   Filter panel (offcanvas)
+   -------------------------------------------------------------------------- */
+.cl-filter {
+    --bs-offcanvas-width: 520px;
+    --bs-offcanvas-bg: #3a3a3a;
+    font-family: 'Poppins', sans-serif;
+    border-radius: 1.5rem 0 0 1.5rem;
+}
+
+.cl-filter .offcanvas-header {
+    padding: 2rem 2.5rem 1rem;
+}
+
+.cl-filter .offcanvas-title {
+    font-size: 2.4rem;
+    font-weight: 400;
+}
+
+.cl-filter .offcanvas-body {
+    padding: 1rem 2.5rem;
+}
+
+.cl-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .9rem;
+    padding-bottom: 1rem;
+}
+
+.cl-chip {
+    padding: .45rem 1rem;
+    border: 1px solid #fff;
+    border-radius: 2rem;
+    background: none;
+    color: #fff;
+    font-size: .9rem;
+    transition: background .15s, color .15s;
+}
+
+.cl-chip:hover {
+    background: rgba(255, 255, 255, .1);
+}
+
+.cl-chip.active {
+    background: #fff;
+    color: #111;
+    font-weight: 600;
+}
+
+.cl-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin: 1.5rem 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font-size: 1.25rem;
+}
+
+.cl-section i {
+    transition: transform .2s;
+}
+
+.cl-section.collapsed i {
+    transform: rotate(180deg);
+}
+
+.cl-checks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem 1rem;
+    padding-bottom: 1rem;
+}
+
+.cl-checks label {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    font-size: 1.15rem;
+    cursor: pointer;
+}
+
+.cl-checks input {
+    width: 1.3rem;
+    height: 1.3rem;
+    accent-color: var(--brand);
+    cursor: pointer;
+}
+
+.cl-filter-foot {
+    display: flex;
+    gap: 1.5rem;
+    padding: 1.5rem 2.5rem 2rem;
+}
+
+.cl-btn {
+    flex: 1;
+    padding: .9rem;
+    border-radius: .8rem;
+    font-size: 1.15rem;
+    color: #fff;
+    border: 2px solid transparent;
+    background: none;
+}
+
+.cl-btn-outline {
+    border-color: #bbb;
+}
+
+.cl-btn-outline:hover {
+    border-color: #fff;
+}
+
+.cl-btn-primary {
+    background: #c8102e;
+}
+
+.cl-btn-primary:hover {
+    background: #e3242b;
+}
+
+@media (max-width: 767.98px) {
+    .cl-movie { flex-direction: column; gap: 1.5rem; padding: 2rem 0; }
+    .cl-poster { flex-basis: auto; width: 160px; }
+    .cl-filter { --bs-offcanvas-width: 100%; border-radius: 0; }
+    .cl-filter .offcanvas-header,
+    .cl-filter .offcanvas-body,
+    .cl-filter-foot { padding-left: 1.5rem; padding-right: 1.5rem; }
+}

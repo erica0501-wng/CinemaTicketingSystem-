@@ -1,0 +1,122 @@
+@model PagedList<Movie>
+@{
+    ViewBag.Title = "Movies";
+    ViewBag.HideTitle = true;
+    List<Genre> genres = ViewBag.Genres;
+    List<string> languages = ViewBag.Languages;
+    int[] genre = ViewBag.Genre;
+    string[] language = ViewBag.Language;
+    string[] rating = ViewBag.Rating;
+    string? status = ViewBag.Status;
+    string sort = ViewBag.Sort;
+
+    // Number of active filters (shown on the "Filter By" button)
+    var count = genre.Length + language.Length + rating.Length + (sort != "latest" ? 1 : 0);
+
+    (string Value, string Text)[] tabs = [("", "All Movies"), (MovieStatus.NowShowing, "Now Showing"), (MovieStatus.ComingSoon, "Coming Soon")];
+    (string Value, string Text)[] sorts = [("latest", "Default"), ("oldest", "Oldest Release"), ("title", "Title A–Z"), ("duration", "Shortest Duration")];
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/cinema.css" asp-append-version="true">
+    <link rel="stylesheet" href="/css/listing.css" asp-append-version="true">
+}
+
+<h1 class="ml-title"><span>Movies</span></h1>
+
+<form id="filter" action="/Movie" method="get" class="ml-filter">
+    <input type="hidden" name="page" value="@Model.Page">
+    <input type="hidden" name="status" value="@status">
+
+    @* ---------------- Tab bar ---------------- *@
+    <div class="ml-bar">
+        <div class="ml-tabs">
+            @foreach (var t in tabs)
+            {
+                <button type="button" class="ml-tab @((status ?? "") == t.Value ? "active" : "")" data-name="status" data-value="@t.Value">@t.Text</button>
+            }
+        </div>
+
+        <div class="ml-search">
+            <i class="bi bi-search"></i>
+            <input type="search" name="search" value="@ViewBag.Search" placeholder="Search movies" autocomplete="off">
+        </div>
+
+        <button type="button" class="ml-filter-btn @(count > 0 ? "has" : "")" data-bs-toggle="collapse" data-bs-target="#ml-panel">
+            <i class="bi bi-filter-left"></i> Filter By
+            <span class="ml-count" @(count == 0 ? "hidden" : "")>@count</span>
+        </button>
+    </div>
+
+    @* ---------------- Filter panel (opens under the bar) ---------------- *@
+    <div class="collapse" id="ml-panel">
+        <div class="ml-panel">
+            <div class="ml-panel-head">
+                <h2>Filter Movie List</h2>
+                <span class="ml-line"></span>
+                <button type="button" class="ml-btn ml-btn-outline" id="ml-reset"><i class="bi bi-arrow-clockwise"></i> Reset</button>
+                <button type="submit" class="ml-btn ml-btn-primary"><i class="bi bi-search"></i> Search</button>
+            </div>
+
+            <div class="ml-groups">
+                <div class="ml-group">
+                    <h3>Genre</h3>
+                    <div class="ml-chips">
+                        @foreach (var g in genres)
+                        {
+                            <label class="ml-chip">
+                                <input type="checkbox" name="genre" value="@g.Id" checked="@genre.Contains(g.Id)"><span>@g.Name</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div class="ml-group">
+                    <h3>Spoken Language</h3>
+                    <div class="ml-chips">
+                        @foreach (var l in languages)
+                        {
+                            <label class="ml-chip" title="@l">
+                                <input type="checkbox" name="language" value="@l" checked="@language.Contains(l)"><span>@MovieText.Language(l)</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div class="ml-group">
+                    <h3>Classifications</h3>
+                    <div class="ml-chips">
+                        @foreach (var r in MovieRating.All)
+                        {
+                            <label class="ml-chip ml-chip-rating" title="@r">
+                                <input type="checkbox" name="rating" value="@r" checked="@rating.Contains(r)">
+                                <span><b class="ml-rating ml-rating-@(r == MovieRating.R18 ? "18" : r.ToLower())">@r</b></span>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div class="ml-group">
+                    <h3>Sort By</h3>
+                    <div class="ml-chips ml-chips-col">
+                        @foreach (var s in sorts)
+                        {
+                            <label class="ml-chip">
+                                <input type="radio" name="sort" value="@s.Value" checked="@(sort == s.Value)"><span>@s.Text</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div id="list">
+    <partial name="_Index" model="Model" />
+</div>
+
+@section foot {
+    <script src="/js/cinema.js" asp-append-version="true"></script>
+    <script src="/js/listing.js" asp-append-version="true"></script>
+}

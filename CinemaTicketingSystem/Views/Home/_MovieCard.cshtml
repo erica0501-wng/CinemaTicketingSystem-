@@ -1,0 +1,42 @@
+@* One poster card in the homepage carousel. Hover shows Buy Tickets / More Info + movie tags. *@
+@model Movie
+@{
+    var poster = Model.PosterURL != null ? "/posters/" + Model.PosterURL : "/images/no-poster.svg";
+    var isNew = Model.Status == MovieStatus.NowShowing && Model.ReleaseDate >= DateOnly.FromDateTime(DateTime.Today.AddDays(-7));
+}
+
+<div class="show-card" data-href="/Movie/Detail/@Model.Id">
+    <div class="show-poster">
+        <img src="@poster" alt="@Model.Title" loading="lazy">
+
+        @if (Model.Status == MovieStatus.ComingSoon)
+        {
+            <span class="ribbon">@Model.ReleaseDate.ToString("dd MMM yyyy")</span>
+        }
+        else if (isNew)
+        {
+            <span class="ribbon">New Release</span>
+        }
+        <span class="rating-chip @Badge.Rating(Model.Classification)">@Model.Classification</span>
+
+        <div class="show-overlay">
+            @if (Model.Status == MovieStatus.NowShowing)
+            {
+                <a href="/Movie/Detail/@Model.Id" class="btn-buy">Buy Tickets</a>
+            }
+            else
+            {
+                <a href="/Movie/Detail/@Model.Id" class="btn-buy">Coming Soon</a>
+            }
+            <a href="/Movie/Detail/@Model.Id" class="more-info">More Info <i class="bi bi-arrow-right"></i></a>
+
+            <div class="show-tags">
+                <span><i class="bi bi-tag"></i> @Model.Genre.Name</span>
+                <span><i class="bi bi-clock"></i> @MovieText.Duration(Model.DurationMinutes)</span>
+                <span><i class="bi bi-chat-dots"></i> @MovieText.Language(Model.Language)</span>
+                <span><i class="bi bi-shield-check"></i> @Model.Classification</span>
+            </div>
+        </div>
+    </div>
+    <div class="show-title">@Model.Title</div>
+</div>

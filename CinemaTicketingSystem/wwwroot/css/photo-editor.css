@@ -1,0 +1,37 @@
+/* Profile photo editor (Module 2): Views/Shared/_PhotoEditor.cshtml, /js/photo-editor.js */
+.pe-stage {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+    background: #000;
+    border-radius: .375rem;
+}
+
+.pe-stage canvas { display: block; }
+
+.pe-box {
+    position: absolute;
+    border: 2px dashed #fff;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, .6);
+    cursor: move;
+}
+
+.pe-handle {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 22px;
+    height: 22px;
+    background: #fff;
+    border: 2px solid #dc3545;
+    border-radius: 4px 0 0 0;
+    cursor: nwse-resize;
+}
+
+.pe-cam {
+    width: 100%;
+    border-radius: .5rem;
+    background: #000;
+}

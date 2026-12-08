@@ -4,6 +4,10 @@
     var photo = string.IsNullOrEmpty(Model.PhotoURL) ? null : "/photos/" + Model.PhotoURL;
 }
 
+@section head {
+    <link rel="stylesheet" href="/css/photo-editor.css" asp-append-version="true">
+}
+
 <div class="row">
     <div class="col-md-8 col-lg-6">
         <form method="post" enctype="multipart/form-data">
@@ -27,30 +31,15 @@
             </div>
 
             <div class="mb-3">
-                <label asp-for="Photo" class="form-label"></label>
-                <div class="mb-2">
-                    @if (photo != null)
-                    {
-                        <img id="photo-preview" src="@photo" class="upload-preview">
-                    }
-                    else
-                    {
-                        <img id="photo-preview" class="upload-preview" style="display:none" onload="this.style.display=''">
-                    }
-                </div>
-                <input asp-for="Photo" type="file" class="form-control" accept="image/jpeg,image/png" data-preview="#photo-preview">
-                <span asp-validation-for="Photo"></span>
-
-                @if (photo != null)
-                {
-                    <div class="form-check mt-2">
-                        <input asp-for="RemovePhoto" class="form-check-input">
-                        <label asp-for="RemovePhoto" class="form-check-label"></label>
-                    </div>
-                }
+                <label class="form-label">Profile Photo</label>
+                <partial name="_PhotoEditor" model="@(photo ?? "")" />
             </div>
 
             <button class="btn btn-danger">Save</button>
         </form>
     </div>
 </div>
+
+@section foot {
+    <script src="/js/photo-editor.js" asp-append-version="true"></script>
+}

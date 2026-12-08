@@ -1,0 +1,220 @@
+/* ==========================================================================
+   Movie / Cinema / Showtime modules (PIC: Erica Wong Xiao Yun)
+   ========================================================================== */
+
+/* AJAX list loading state */
+#list {
+    transition: opacity .2s;
+}
+
+#list.loading {
+    opacity: .5;
+    pointer-events: none;
+}
+
+/* Small poster in tables */
+.poster-sm {
+    width: 40px;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: 4px;
+    background: #222;
+}
+
+/* --------------------------------------------------------------------------
+   Seat map
+   -------------------------------------------------------------------------- */
+.screen {
+    width: 70%;
+    height: 10px;
+    margin: 0 auto .5rem;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    background: linear-gradient(#f8f9fa, #6c757d);
+    box-shadow: 0 8px 24px rgba(255, 255, 255, .25);
+}
+
+.screen-label {
+    text-align: center;
+    font-size: .75rem;
+    letter-spacing: .4em;
+    color: var(--bs-secondary-color);
+    margin-bottom: 1.5rem;
+}
+
+.seat-map {
+    overflow-x: auto;
+    padding-bottom: .5rem;
+}
+
+.seat-row {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 4px;
+    min-width: max-content;
+}
+
+.seat-label {
+    width: 24px;
+    text-align: center;
+    font-weight: bold;
+    color: var(--bs-secondary-color);
+    user-select: none;
+}
+
+.seat {
+    --seat-color: #0d6efd;
+    width: 30px;
+    height: 28px;
+    flex: none;
+    border-radius: 7px 7px 3px 3px;
+    border: 2px solid transparent;
+    background: var(--seat-color);
+    color: #fff;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+}
+
+.seat.booked {
+    background: #495057;
+    color: #adb5bd;
+}
+
+.seat.held {
+    background: #ffc107;
+    color: #000;
+}
+
+.seat.off {
+    background: transparent;
+    border: 2px dashed #6c757d;
+    color: #6c757d;
+}
+
+.seat.gap {
+    visibility: hidden;
+}
+
+.seat.changed {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+}
+
+/* Seat editor */
+.seat-editor .seat,
+.seat-editor .seat-label {
+    cursor: pointer;
+}
+
+.seat-editor .seat:hover {
+    filter: brightness(1.25);
+}
+
+.legend {
+    display: inline-block;
+    width: 18px;
+    height: 16px;
+    border-radius: 4px 4px 2px 2px;
+    vertical-align: middle;
+    margin-right: .25rem;
+}
+
+.brush.active {
+    box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .6);
+}
+
+/* --------------------------------------------------------------------------
+   Poster editor (crop / rotate / flip)
+   -------------------------------------------------------------------------- */
+.crop-stage {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+    background: #000;
+    border-radius: .375rem;
+}
+
+.crop-stage canvas {
+    display: block;
+}
+
+.crop-box {
+    position: absolute;
+    border: 2px dashed #fff;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, .6);
+    cursor: move;
+}
+
+.crop-handle {
+    position: absolute;
+    right: -9px;
+    bottom: -9px;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border: 2px solid var(--brand);
+    border-radius: 50%;
+    cursor: nwse-resize;
+}
+
+/* --------------------------------------------------------------------------
+   Drag-and-drop photos
+   -------------------------------------------------------------------------- */
+.dropzone {
+    border: 2px dashed var(--bs-border-color);
+    border-radius: .5rem;
+    padding: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+}
+
+.dropzone:hover,
+.dropzone.dragover {
+    border-color: var(--brand);
+    background: rgba(220, 53, 69, .08);
+}
+
+.thumb {
+    position: relative;
+    width: 128px;
+}
+
+.thumb img {
+    width: 128px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: .375rem;
+    border: 1px solid var(--bs-border-color);
+}
+
+.thumb .btn {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    padding: 0 .35rem;
+    line-height: 1.4;
+}
+
+/* Webcam (poster capture) */
+.cam {
+    width: 100%;
+    border-radius: .5rem;
+    background: #000;
+}
+
+/* Movie gallery */
+.gallery img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: .375rem;
+    cursor: zoom-in;
+}
+

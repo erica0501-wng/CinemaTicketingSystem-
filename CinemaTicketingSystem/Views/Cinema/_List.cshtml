@@ -1,0 +1,51 @@
+@* Cinema cards. Returned alone for AJAX requests (see CinemaController.List). *@
+@model List<Cinema>
+@{
+    Dictionary<int, int> movieCount = ViewBag.MovieCount;
+}
+
+@if (Model.Count == 0)
+{
+    <div class="text-center text-body-secondary py-5">
+        <i class="bi bi-building-x display-4"></i>
+        <p class="mt-2">No cinemas found. Try another keyword or location.</p>
+    </div>
+}
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+    @foreach (var c in Model)
+    {
+        var movies = movieCount.GetValueOrDefault(c.Id);
+
+        <div class="col">
+            <div class="lc-card">
+                @* No cinema photo in the database: coloured "marquee" (hue from the id) *@
+                <div class="lc-media lc-media-cinema" style="--h:@(c.Id * 47 % 360)">
+                    <div class="lc-marquee">
+                        <i class="bi bi-camera-reels"></i>
+                        <span>@c.Name</span>
+                    </div>
+
+                    <div class="lc-overlay">
+                        <a href="/Cinema/Showtimes?id=@c.Id" class="lc-buy">Showtimes</a>
+                        <a href="/Cinema/Showtimes?id=@c.Id#cl-details" class="lc-more">Cinema Info <i class="bi bi-arrow-right"></i></a>
+
+                        <div class="lc-tags">
+                            <span><i class="bi bi-door-open"></i> @c.Halls.Count @(c.Halls.Count == 1 ? "Hall" : "Halls")</span>
+                            <span><i class="bi bi-film"></i> @movies @(movies == 1 ? "Movie" : "Movies") this week</span>
+                            @if (c.Phone != null)
+                            {
+                                <span><i class="bi bi-telephone"></i> @c.Phone</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <a href="/Cinema/Showtimes?id=@c.Id" class="lc-name">
+                    @c.Name
+                    <small><i class="bi bi-geo-alt"></i> @c.State</small>
+                </a>
+            </div>
+        </div>
+    }
+</div>

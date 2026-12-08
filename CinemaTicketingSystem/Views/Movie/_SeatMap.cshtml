@@ -1,0 +1,44 @@
+@* Read-only seat map of one showtime (Movie/Seats, Showtime/Detail). Returned alone for AJAX refresh. *@
+@model SeatMapVM
+@{
+    var hall = Model.Showtime.Hall;
+    var byRow = Model.Seats.GroupBy(s => s.Row).ToDictionary(g => g.Key, g => g.ToDictionary(s => s.Number));
+}
+
+<div class="screen"></div>
+<div class="screen-label">SCREEN</div>
+
+<div class="seat-map">
+    @for (int r = 0; r < hall.Rows; r++)
+    {
+        var row = ((char)('A' + r)).ToString();
+        <div class="seat-row">
+            <span class="seat-label">@row</span>
+            @for (int n = 1; n <= hall.Columns; n++)
+            {
+                if (byRow.TryGetValue(row, out var seats) && seats.TryGetValue(n, out var seat))
+                {
+                    var price = Model.Prices.TryGetValue(seat.SeatCategoryId, out var p) ? $" · RM {p:N2}" : "";
+                    var (css, text) = !seat.IsActive ? ("off", "Not available")
+                                    : Model.Booked.Contains(seat.Id) ? ("booked", "Booked")
+                                    : Model.Held.Contains(seat.Id) ? ("held", "On hold")
+                                    : ("", "Available");
+
+                    <div class="seat @css" style="--seat-color:@seat.SeatCategory.Color" title="@seat.Code · @seat.SeatCategory.Name@price · @text">
+                        @if (!seat.IsActive) { <i class="bi bi-x"></i> } else { @n }
+                    </div>
+                }
+                else
+                {
+                    <div class="seat gap"></div>
+                }
+            }
+            <span class="seat-label">@row</span>
+        </div>
+    }
+</div>
+
+<p class="text-center mt-3 mb-0">
+    <span class="badge text-bg-success fs-6">@Model.Available seats available</span>
+    <span class="small text-body-secondary ms-2">Updated @DateTime.Now.ToString("h:mm:ss tt")</span>
+</p>

@@ -1,0 +1,215 @@
+@model Movie
+@{
+    ViewBag.Title = Model.Title;
+    ViewBag.HideTitle = true;
+    ViewBag.HideBack = true;     // Back button is drawn inside the hero
+    List<Showtime> showtimes = ViewBag.Showtimes;
+    Dictionary<int, int> seatsLeft = ViewBag.SeatsLeft;
+    Dictionary<int, int> capacity = ViewBag.Capacity;
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var poster = Model.PosterURL != null ? "/posters/" + Model.PosterURL : "/images/no-poster.svg";
+
+    // Hero background: first movie photo (landscape), otherwise the poster
+    var backdrop = Model.Photos.Count > 0 ? "/movie-photos/" + Model.Photos[0].PhotoURL : poster;
+
+    var today = DateTime.Today;
+    var days = Enumerable.Range(0, 7).Select(i => today.AddDays(i)).ToList();
+    var daysWithShows = showtimes.Select(s => s.StartTime.Date).ToHashSet();
+    var firstDay = days.FirstOrDefault(d => daysWithShows.Contains(d), today);
+
+    // Cinemas that screen this movie (state, then name) + regions for the dropdown
+    var cinemas = showtimes.Select(s => s.Hall.Cinema).DistinctBy(c => c.Id)
+                           .OrderBy(c => c.State).ThenBy(c => c.Name).ToList();
+    // Region = header location (kept in sync both ways, see location.js / movie-detail.js).
+    // The header location is always in the list, even if this movie is not showing there.
+    string? location = ViewBag.Location;
+    var region = location ?? "";
+    var regions = cinemas.Select(c => c.State).Append(location).OfType<string>().Distinct().Order().ToList();
+
+    // Available / Selling fast (<= 30% left) / Sold out
+    string Availability(Showtime s) =>
+        SeatCount.Availability(seatsLeft.GetValueOrDefault(s.Id), capacity.GetValueOrDefault(s.HallId));
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/movie-detail.css" asp-append-version="true">
+}
+
+@* ---------------- Hero ---------------- *@
+<section class="md-hero">
+    <div class="md-hero-bg" style="background-image:url('@backdrop')"></div>
+
+    <div class="container md-hero-inner">
+        <a href="/" class="md-back" data-back><i class="bi bi-chevron-left"></i> Back</a>
+
+        <div class="md-hero-body">
+            <h1 class="md-title">@Model.Title</h1>
+
+            <div class="md-meta">
+                <span class="md-rating md-rating-@(Model.Classification == MovieRating.R18 ? "18" : Model.Classification.ToLower())">@Model.Classification</span>
+                <span>@Model.Genre.Name</span>
+                <span class="md-sep">|</span>
+                <span>@MovieText.Duration(Model.DurationMinutes)</span>
+                <span class="md-sep">|</span>
+                <span>@Model.Language</span>
+                @if (Model.Status != MovieStatus.NowShowing)
+                {
+                    <span class="badge @Badge.Movie(Model.Status) ms-2">@Model.Status</span>
+                }
+            </div>
+
+            <div class="md-actions">
+                <button type="button" class="md-btn md-btn-primary" data-bs-toggle="modal" data-bs-target="#info-modal">More Info</button>
+                @if (isAdmin)
+                {
+                    <a href="/Movie/Edit/@Model.Id" class="md-btn md-btn-outline"><i class="bi bi-pencil"></i> Edit</a>
+                    <a href="/Showtime/Create?movieId=@Model.Id" class="md-btn md-btn-outline"><i class="bi bi-plus-lg"></i> Add Showtime</a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@* ---------------- Date strip (sticks under the header) ---------------- *@
+<div class="md-dates" id="showtimes">
+    @foreach (var d in days)
+    {
+        <button type="button" class="md-date @(d == firstDay ? "active" : "") @(daysWithShows.Contains(d) ? "" : "empty")"
+                data-date="@d.ToString("yyyy-MM-dd")">
+            <span class="md-dow">@d.ToString("ddd")</span>
+            <span class="md-day">@d.ToString("dd MMM").ToUpper()</span>
+        </button>
+    }
+</div>
+
+@if (showtimes.Count == 0)
+{
+    <div class="md-empty">
+        <i class="bi bi-calendar-x"></i>
+        <p>
+            No showtimes available for the next 7 days.
+            @if (Model.Status == MovieStatus.ComingSoon)
+            {
+                <br><span>This movie will be released on @Model.ReleaseDate.ToString("dd MMM yyyy").</span>
+            }
+        </p>
+    </div>
+}
+else
+{
+    @* ---------------- Select Cinemas & Time ---------------- *@
+    <section class="st">
+        <div class="st-head">
+            <h2>Select Cinemas &amp; Time</h2>
+
+            @* Regions dropdown (filters the cinema list in the browser) *@
+            <div class="dropdown st-region">
+                <button type="button" class="st-region-btn" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="st-region-label">Regions:</span>
+                    <span class="st-region-value">@(region == "" ? "All" : region)</span>
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end st-region-menu">
+                    <li><button type="button" class="dropdown-item @(region == "" ? "active" : "")" data-region="">All</button></li>
+                    @foreach (var r in regions)
+                    {
+                        <li><button type="button" class="dropdown-item @(region == r ? "active" : "")" data-region="@r">@r</button></li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        @foreach (var c in cinemas)
+        {
+            var cinemaShows = showtimes.Where(s => s.Hall.CinemaId == c.Id).OrderBy(s => s.StartTime).ThenBy(s => s.Hall.Name);
+
+            <div class="st-cinema" data-region="@c.State">
+                <div class="st-cinema-head">
+                    <button type="button" class="st-fav" title="Favourite"><i class="bi bi-heart-fill"></i></button>
+                    <button type="button" class="st-name" data-bs-toggle="collapse" data-bs-target="#cin-@c.Id" aria-expanded="true">
+                        <span>@c.State - @c.Name</span>
+                        <small><i class="bi bi-geo-alt"></i> @c.Address@(c.Phone != null ? " · " + c.Phone : "")</small>
+                    </button>
+                    <button type="button" class="st-toggle" data-bs-toggle="collapse" data-bs-target="#cin-@c.Id" aria-expanded="true" title="Show / hide">
+                        <i></i>
+                    </button>
+                </div>
+
+                <div class="collapse show" id="cin-@c.Id">
+                    <div class="st-times">
+                        @foreach (var s in cinemaShows)
+                        {
+                            var a = Availability(s);
+                            var left = seatsLeft.GetValueOrDefault(s.Id);
+                            <a href="/Movie/Seats/@s.Id" class="st-time @a @(a == "sold" ? "disabled" : "")"
+                               data-date="@s.StartTime.ToString("yyyy-MM-dd")"
+                               title="@s.StartTime.ToString("ddd, dd MMM yyyy h:mm tt") · @(a == "sold" ? "Sold out" : left + " seats left")">
+                                <b>@s.StartTime.ToString("h:mmtt").ToUpper()</b>
+                                <span>@s.Hall.Name.ToUpper()</span>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="md-empty st-none" hidden>
+            <i class="bi bi-calendar-x"></i>
+            <p>No showtimes in this region on the selected date. Try another date or region.</p>
+        </div>
+    </section>
+}
+
+@* ---------------- More info modal ---------------- *@
+<div class="modal fade" id="info-modal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content md-info">
+            <div class="modal-header border-0">
+                <h2 class="modal-title h4">@Model.Title</h2>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-4">
+                    <div class="col-sm-4">
+                        <img src="@poster" class="poster rounded" alt="@Model.Title">
+                    </div>
+                    <div class="col-sm-8">
+                        <dl class="row small mb-3">
+                            <dt class="col-5">Genre</dt><dd class="col-7">@Model.Genre.Name</dd>
+                            <dt class="col-5">Classification</dt><dd class="col-7">@Model.Classification</dd>
+                            <dt class="col-5">Duration</dt><dd class="col-7">@MovieText.Duration(Model.DurationMinutes)</dd>
+                            <dt class="col-5">Language</dt><dd class="col-7">@Model.Language</dd>
+                            <dt class="col-5">Release Date</dt><dd class="col-7">@Model.ReleaseDate.ToString("dd MMM yyyy")</dd>
+                            <dt class="col-5">Status</dt><dd class="col-7">@Model.Status</dd>
+                        </dl>
+                        <h3 class="h6 text-uppercase">Synopsis</h3>
+                        <p style="white-space:pre-line">@Model.Description</p>
+                    </div>
+                </div>
+
+                @if (Model.Photos.Count > 0)
+                {
+                    <h3 class="h6 text-uppercase mt-3">Photos</h3>
+                    <div class="row row-cols-2 row-cols-md-3 g-2 gallery">
+                        @foreach (var p in Model.Photos)
+                        {
+                            <div class="col"><img src="/movie-photos/@p.PhotoURL" alt=""></div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="photo-modal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content bg-black">
+            <img id="photo-large" src="" class="w-100 rounded" alt="">
+        </div>
+    </div>
+</div>
+
+@section foot {
+    <script src="/js/movie-detail.js" asp-append-version="true"></script>
+}

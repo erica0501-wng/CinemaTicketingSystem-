@@ -1,0 +1,128 @@
+@model CinemaShowtimesVM?
+@{
+    ViewBag.Title = Model?.Cinema.Name ?? "Cinemas";
+    ViewBag.HideTitle = true;
+    List<Cinema> cinemas = ViewBag.Cinemas;
+    List<string> genres = ViewBag.Genres;
+    List<string> languages = ViewBag.Languages;
+    var today = DateTime.Today;
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/movie-detail.css" asp-append-version="true">
+    <link rel="stylesheet" href="/css/cinema-showtimes.css" asp-append-version="true">
+}
+
+@if (Model == null)
+{
+    <div class="md-empty">
+        <i class="bi bi-building-x"></i>
+        <p>No cinemas in <b>@(ViewBag.Location ?? "all states/areas")</b> yet.</p>
+    </div>
+}
+else
+{
+    @* ---------------- Date strip ---------------- *@
+    <div class="md-dates">
+        @for (int i = 0; i < 7; i++)
+        {
+            var d = today.AddDays(i);
+            <button type="button" class="md-date @(i == 0 ? "active" : "")" data-date="@d.ToString("yyyy-MM-dd")">
+                <span class="md-dow">@(i == 0 ? "Today" : d.ToString("ddd"))</span>
+                <span class="md-day">@d.ToString("d MMM").ToUpper()</span>
+            </button>
+        }
+    </div>
+
+    <div class="row g-4 md-body">
+        @* ---------------- Sidebar: states -> cinemas ---------------- *@
+        <aside class="col-lg-3">
+            @foreach (var st in cinemas.GroupBy(c => c.State))
+            {
+                var sid = "state-" + st.Key.Replace(" ", "-");
+                <div class="md-state">
+                    <button type="button" class="md-state-head" data-bs-toggle="collapse" data-bs-target="#@sid">
+                        @st.Key.ToUpper() <i class="bi bi-chevron-up"></i>
+                    </button>
+                    <div class="collapse show" id="@sid">
+                        @foreach (var c in st)
+                        {
+                            <a href="/Cinema/Showtimes?id=@c.Id" class="md-cinema @(c.Id == Model.Cinema.Id ? "active" : "")" data-cinema="@c.Id">
+                                <i class="bi bi-heart"></i> <span>@c.Name.ToUpper()</span>
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+        </aside>
+
+        @* ---------------- Movies & showtimes of the selected cinema (AJAX) ---------------- *@
+        <div class="col-lg-9" id="cl-panel">
+            <partial name="_CinemaShowtimes" model="Model" />
+        </div>
+    </div>
+
+    @* ---------------- Filter panel (slides in from the right) ---------------- *@
+    <div class="offcanvas offcanvas-end cl-filter" tabindex="-1" id="cl-filter" data-bs-theme="dark">
+        <div class="offcanvas-header">
+            <h2 class="offcanvas-title">Filter by</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" title="Close"></button>
+        </div>
+
+        <div class="offcanvas-body">
+            <div class="cl-chips mb-4" data-group="genre">
+                @foreach (var g in genres)
+                {
+                    <button type="button" class="cl-chip" data-value="@g">@g</button>
+                }
+            </div>
+
+            <button type="button" class="cl-section" data-bs-toggle="collapse" data-bs-target="#f-lang">
+                Language <i class="bi bi-chevron-up"></i>
+            </button>
+            <div class="collapse show" id="f-lang">
+                <div class="cl-checks" data-group="language">
+                    @foreach (var l in languages)
+                    {
+                        <label><input type="checkbox" value="@l"> @l</label>
+                    }
+                </div>
+            </div>
+
+            <button type="button" class="cl-section" data-bs-toggle="collapse" data-bs-target="#f-rating">
+                Movie Rating <i class="bi bi-chevron-up"></i>
+            </button>
+            <div class="collapse show" id="f-rating">
+                <div class="cl-checks" data-group="rating">
+                    @foreach (var r in MovieRating.All)
+                    {
+                        <label>
+                            <input type="checkbox" value="@r">
+                            <span class="md-rating md-rating-@(r == MovieRating.R18 ? "18" : r.ToLower())">@r</span>
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <button type="button" class="cl-section" data-bs-toggle="collapse" data-bs-target="#f-sort">
+                Sort By <i class="bi bi-chevron-up"></i>
+            </button>
+            <div class="collapse show" id="f-sort">
+                <div class="cl-chips" data-group="sort">
+                    <button type="button" class="cl-chip active" data-value="default">Default</button>
+                    <button type="button" class="cl-chip" data-value="latest">Release Date: Latest First</button>
+                    <button type="button" class="cl-chip" data-value="earliest">Earliest Showtime</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="cl-filter-foot">
+            <button type="button" class="cl-btn cl-btn-outline" id="cl-reset">Reset</button>
+            <button type="button" class="cl-btn cl-btn-primary" id="cl-apply">Apply</button>
+        </div>
+    </div>
+}
+
+@section foot {
+    <script src="/js/cinema-showtimes.js" asp-append-version="true"></script>
+}

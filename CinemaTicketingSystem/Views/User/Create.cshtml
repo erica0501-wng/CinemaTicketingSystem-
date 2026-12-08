@@ -4,6 +4,10 @@
     var listAction = Model.Role == Roles.Admin ? "Admins" : "Members";
 }
 
+@section head {
+    <link rel="stylesheet" href="/css/photo-editor.css" asp-append-version="true">
+}
+
 <div class="row">
     <div class="col-md-8 col-lg-6">
         <form method="post" enctype="multipart/form-data">
@@ -33,10 +37,8 @@
             <password-input for="Confirm" />
 
             <div class="mb-3">
-                <label asp-for="Photo" class="form-label">Profile Photo (optional)</label>
-                <input asp-for="Photo" type="file" class="form-control" accept="image/jpeg,image/png" data-preview="#photo-preview">
-                <span asp-validation-for="Photo"></span>
-                <img id="photo-preview" class="upload-preview mt-2" style="display:none" onload="this.style.display=''">
+                <label class="form-label">Profile Photo (optional)</label>
+                <partial name="_PhotoEditor" model="@("")" />
             </div>
 
             @if (Model.Role == Roles.Member)
@@ -52,4 +54,5 @@
 
 @section foot {
     <script src="/js/account.js" asp-append-version="true"></script>
+    <script src="/js/photo-editor.js" asp-append-version="true"></script>
 }

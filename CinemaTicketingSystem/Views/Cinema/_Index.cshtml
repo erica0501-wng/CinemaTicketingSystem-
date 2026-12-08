@@ -1,0 +1,49 @@
+@* Cinema table + paging. Returned alone for AJAX requests (see CinemaController.Index). *@
+@model PagedList<Cinema>
+@{
+    string sort = ViewBag.Sort;
+    string dir = ViewBag.Dir;
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                @SortHeader.Th(sort, dir, "id", "ID")
+                @SortHeader.Th(sort, dir, "name", "Name")
+                <th>Address</th>
+                @SortHeader.Th(sort, dir, "state", "State")
+                <th>Phone</th>
+                @SortHeader.Th(sort, dir, "halls", "Halls", "text-center")
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Model.Items)
+            {
+                <tr>
+                    <td>@c.Id</td>
+                    <td><a href="/Cinema/Detail/@c.Id">@c.Name</a></td>
+                    <td class="small">@c.Address</td>
+                    <td>@c.State</td>
+                    <td class="text-nowrap">@c.Phone</td>
+                    <td class="text-center">@c.Halls.Count</td>
+                    <td class="text-end text-nowrap">
+                        <a href="/Cinema/Detail/@c.Id" class="btn btn-sm btn-outline-secondary" title="Halls"><i class="bi bi-grid-3x3-gap"></i></a>
+                        <a href="/Cinema/Edit/@c.Id" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                        <button class="btn btn-sm btn-outline-danger" title="Delete" data-post="/Cinema/Delete/@c.Id"
+                                data-confirm="Delete &quot;@c.Name&quot; with all its halls and seats? This cannot be undone.">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+            @if (Model.TotalCount == 0)
+            {
+                <tr><td colspan="7" class="text-center text-body-secondary py-4">No records found.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_Pager" model="@((Model.Page, Model.TotalPages, Model.From, Model.To, Model.TotalCount))" />

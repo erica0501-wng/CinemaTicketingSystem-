@@ -1,0 +1,44 @@
+@model PagedList<Cinema>
+@{
+    ViewBag.Title = "Cinema & Hall Maintenance";
+    string? state = ViewBag.State;
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/cinema.css" asp-append-version="true">
+}
+
+@Html.AntiForgeryToken()
+
+<form id="filter" action="/Cinema" method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-md-4">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search name, address or phone" autocomplete="off">
+        </div>
+    </div>
+    <div class="col-md-3">
+        <select name="state" class="form-select">
+            <option value="">All states</option>
+            @foreach (var s in MalaysiaStates.All)
+            {
+                <option value="@s" selected="@(state == s)">@s</option>
+            }
+        </select>
+    </div>
+    <input type="hidden" name="sort" value="@ViewBag.Sort">
+    <input type="hidden" name="dir" value="@ViewBag.Dir">
+    <input type="hidden" name="page" value="@Model.Page">
+    <div class="col-md-5 text-md-end">
+        <a href="/Cinema/Categories" class="btn btn-outline-secondary"><i class="bi bi-palette"></i> Seat Categories</a>
+        <a href="/Cinema/Create" class="btn btn-danger"><i class="bi bi-plus-lg"></i> New Cinema</a>
+    </div>
+</form>
+
+<div id="list">
+    <partial name="_Index" model="Model" />
+</div>
+
+@section foot {
+    <script src="/js/cinema.js" asp-append-version="true"></script>
+}
