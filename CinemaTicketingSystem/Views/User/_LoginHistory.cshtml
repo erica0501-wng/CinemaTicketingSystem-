@@ -1,0 +1,67 @@
+@* Table + paging. Returned alone for AJAX requests (see UserController.LoginHistory). *@
+@model PagedList<LoginHistory>
+@{
+    string sort = ViewBag.Sort;
+    string dir = ViewBag.Dir;
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                @SortHeader.Th(sort, dir, "time", "Time")
+                @SortHeader.Th(sort, dir, "email", "Email")
+                @SortHeader.Th(sort, dir, "result", "Result")
+                @SortHeader.Th(sort, dir, "device", "Device")
+                <th>IP address</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var h in Model.Items)
+            {
+                <tr>
+                    <td class="text-nowrap">@h.Time.ToString("dd MMM yyyy HH:mm:ss")</td>
+                    <td>@h.Email</td>
+                    <td>
+                        @if (h.Success)
+                        {
+                            <span class="badge text-bg-success">Success</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-danger">Failed</span>
+                            <span class="text-body-secondary small">@h.Reason</span>
+                        }
+                    </td>
+                    <td>@h.Device</td>
+                    <td>@h.IpAddress</td>
+                </tr>
+            }
+            @if (Model.TotalCount == 0)
+            {
+                <tr><td colspan="5" class="text-center text-body-secondary py-4">No sign-in attempts recorded yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="text-body-secondary small">Showing @Model.From–@Model.To of @Model.TotalCount</span>
+    @if (Model.TotalPages > 1)
+    {
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.Page == 1 ? "disabled" : "")">
+                <a class="page-link" href="#" data-page="@(Model.Page - 1)">&laquo;</a>
+            </li>
+            @for (int p = 1; p <= Model.TotalPages; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")">
+                    <a class="page-link" href="#" data-page="@p">@p</a>
+                </li>
+            }
+            <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="#" data-page="@(Model.Page + 1)">&raquo;</a>
+            </li>
+        </ul>
+    }
+</div>

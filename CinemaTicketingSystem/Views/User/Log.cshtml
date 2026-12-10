@@ -1,0 +1,34 @@
+@model PagedList<ActivityLog>
+
+@Html.AntiForgeryToken()
+
+<p class="text-body-secondary">Who created, edited, blocked or deleted an account.</p>
+
+<form id="filter" action="/User/Log" method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-md-6">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search admin, account or details" autocomplete="off">
+        </div>
+    </div>
+    <div class="col-md-3">
+        <select name="status" class="form-select">
+            <option value="">All actions</option>
+            @foreach (var a in LogAction.All)
+            {
+                <option value="@a" selected="@(ViewBag.Status == a)">@a</option>
+            }
+        </select>
+    </div>
+    <input type="hidden" name="sort" value="@ViewBag.Sort">
+    <input type="hidden" name="dir" value="@ViewBag.Dir">
+    <input type="hidden" name="page" value="@Model.Page">
+</form>
+
+<div id="list">
+    <partial name="_Log" model="Model" />
+</div>
+
+@section foot {
+    <script src="/js/user.js" asp-append-version="true"></script>
+}

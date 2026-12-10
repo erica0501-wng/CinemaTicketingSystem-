@@ -1,0 +1,35 @@
+@model PagedList<LoginHistory>
+
+@Html.AntiForgeryToken()
+
+<p class="text-body-secondary">
+    Every sign-in attempt, successful or not.
+    <span class="badge text-bg-@((int)ViewBag.FailedToday > 0 ? "warning" : "secondary")">@ViewBag.FailedToday failed in the last 24 hours</span>
+</p>
+
+<form id="filter" action="/User/LoginHistory" method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-md-6">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search email, IP address, device or reason" autocomplete="off">
+        </div>
+    </div>
+    <div class="col-md-3">
+        <select name="status" class="form-select">
+            <option value="">All results</option>
+            <option value="success" selected="@(ViewBag.Status == "success")">Successful</option>
+            <option value="failed" selected="@(ViewBag.Status == "failed")">Failed</option>
+        </select>
+    </div>
+    <input type="hidden" name="sort" value="@ViewBag.Sort">
+    <input type="hidden" name="dir" value="@ViewBag.Dir">
+    <input type="hidden" name="page" value="@Model.Page">
+</form>
+
+<div id="list">
+    <partial name="_LoginHistory" model="Model" />
+</div>
+
+@section foot {
+    <script src="/js/user.js" asp-append-version="true"></script>
+}

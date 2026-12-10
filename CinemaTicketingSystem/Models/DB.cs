@@ -17,6 +17,8 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<Admin> Admins { get; set; }
     public DbSet<Member> Members { get; set; }
     public DbSet<Token> Tokens { get; set; }
+    public DbSet<ActivityLog> ActivityLogs { get; set; }
+    public DbSet<LoginHistory> LoginHistories { get; set; }
 
     // Movie / Cinema / Hall / Showtime (PIC: Erica Wong Xiao Yun)
     public DbSet<Genre> Genres { get; set; }

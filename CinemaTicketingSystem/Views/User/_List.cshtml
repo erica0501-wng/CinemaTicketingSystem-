@@ -20,6 +20,7 @@
     <table class="table table-hover align-middle">
         <thead>
             <tr>
+                <th style="width:1%"><input type="checkbox" class="form-check-input" id="check-all" title="Select all on this page"></th>
                 @Th("id", "ID")
                 <th></th>
                 @Th("name", "Name")
@@ -34,6 +35,7 @@
             @foreach (var u in Model.Items)
             {
                 <tr>
+                    <td><input type="checkbox" class="form-check-input row-check" value="@u.Id"></td>
                     <td>@u.Id</td>
                     <td>
                         @if (u.PhotoURL != null)
@@ -84,7 +86,7 @@
             }
             @if (Model.TotalCount == 0)
             {
-                <tr><td colspan="8" class="text-center text-body-secondary py-4">No records found.</td></tr>
+                <tr><td colspan="9" class="text-center text-body-secondary py-4">No records found.</td></tr>
             }
         </tbody>
     </table>
