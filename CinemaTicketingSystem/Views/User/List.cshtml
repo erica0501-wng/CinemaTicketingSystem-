@@ -29,11 +29,28 @@
     <input type="hidden" name="dir" value="@ViewBag.Dir">
     <input type="hidden" name="page" value="@Model.Page">
     <div class="col-md-4 text-md-end">
+        <div class="dropdown d-inline-block">
+            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" title="Download the current search / filter">
+                <i class="bi bi-download"></i> Export
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item export" href="#" data-role="@role" data-format="pdf"><i class="bi bi-file-earmark-pdf text-danger"></i> PDF</a></li>
+                <li><a class="dropdown-item export" href="#" data-role="@role" data-format="csv"><i class="bi bi-filetype-csv"></i> CSV</a></li>
+            </ul>
+        </div>
         <a href="/User/Create?role=@role" class="btn btn-danger">
             <i class="bi bi-plus-lg"></i> New @role
         </a>
     </div>
 </form>
+
+@* Bulk actions: shown only while rows are ticked *@
+<div id="bulk" class="alert alert-secondary d-none flex-wrap align-items-center gap-2 py-2">
+    <span><strong id="bulk-count">0</strong> selected</span>
+    <button type="button" class="btn btn-sm btn-outline-warning" data-bulk="block"><i class="bi bi-lock"></i> Block</button>
+    <button type="button" class="btn btn-sm btn-outline-success" data-bulk="unblock"><i class="bi bi-unlock"></i> Unblock</button>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-bulk="delete"><i class="bi bi-trash"></i> Delete</button>
+</div>
 
 <div id="list">
     <partial name="_List" model="Model" />

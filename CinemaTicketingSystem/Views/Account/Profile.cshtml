@@ -2,6 +2,7 @@
 @{
     ViewBag.Title = "Profile";
     var photo = string.IsNullOrEmpty(Model.PhotoURL) ? null : "/photos/" + Model.PhotoURL;
+    var history = ViewBag.History as List<LoginHistory> ?? [];
 }
 
 @section head {
@@ -37,6 +38,47 @@
 
             <button class="btn btn-danger">Save</button>
         </form>
+    </div>
+</div>
+
+@* Recent sign-in activity: lets the user spot a login that was not theirs *@
+<div class="row mt-4">
+    <div class="col-lg-8">
+        <h5><i class="bi bi-shield-check"></i> Recent sign-in activity</h5>
+        <p class="text-body-secondary small">Your last 10 sign-in attempts. If you see one that is not you, change your password.</p>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr><th>Time</th><th>Result</th><th>Device</th><th>IP address</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in history)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@h.Time.ToString("dd MMM yyyy HH:mm")</td>
+                            <td>
+                                @if (h.Success)
+                                {
+                                    <span class="badge text-bg-success">Success</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-danger">Failed</span>
+                                    <span class="text-body-secondary small">@h.Reason</span>
+                                }
+                            </td>
+                            <td>@h.Device</td>
+                            <td>@h.IpAddress</td>
+                        </tr>
+                    }
+                    @if (history.Count == 0)
+                    {
+                        <tr><td colspan="4" class="text-center text-body-secondary">No sign-in activity recorded yet.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 

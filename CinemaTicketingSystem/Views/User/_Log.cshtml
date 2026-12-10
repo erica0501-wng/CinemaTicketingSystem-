@@ -1,0 +1,77 @@
+@* Table + paging. Returned alone for AJAX requests (see UserController.Log). *@
+@model PagedList<ActivityLog>
+@{
+    string sort = ViewBag.Sort;
+    string dir = ViewBag.Dir;
+
+    string Badge(string action) => action switch
+    {
+        LogAction.Created   => "text-bg-success",
+        LogAction.Updated   => "text-bg-primary",
+        LogAction.Blocked   => "text-bg-warning",
+        LogAction.Unblocked => "text-bg-info",
+        _                   => "text-bg-danger",
+    };
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                @SortHeader.Th(sort, dir, "time", "Time")
+                @SortHeader.Th(sort, dir, "admin", "Admin")
+                @SortHeader.Th(sort, dir, "action", "Action")
+                @SortHeader.Th(sort, dir, "target", "Account")
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var l in Model.Items)
+            {
+                <tr>
+                    <td class="text-nowrap">@l.Time.ToString("dd MMM yyyy HH:mm:ss")</td>
+                    <td>@l.AdminName</td>
+                    <td><span class="badge @Badge(l.Action)">@l.Action</span></td>
+                    <td>
+                        @* Link only while the account still exists *@
+                        @if (l.TargetId != null && l.Action != LogAction.Deleted)
+                        {
+                            <a href="/User/Detail/@l.TargetId">@l.TargetName</a>
+                        }
+                        else
+                        {
+                            @l.TargetName
+                        }
+                        <span class="text-body-secondary small">(@l.TargetRole)</span>
+                    </td>
+                    <td class="text-body-secondary">@l.Details</td>
+                </tr>
+            }
+            @if (Model.TotalCount == 0)
+            {
+                <tr><td colspan="5" class="text-center text-body-secondary py-4">No activity recorded yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="text-body-secondary small">Showing @Model.From–@Model.To of @Model.TotalCount</span>
+    @if (Model.TotalPages > 1)
+    {
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.Page == 1 ? "disabled" : "")">
+                <a class="page-link" href="#" data-page="@(Model.Page - 1)">&laquo;</a>
+            </li>
+            @for (int p = 1; p <= Model.TotalPages; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")">
+                    <a class="page-link" href="#" data-page="@p">@p</a>
+                </li>
+            }
+            <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="#" data-page="@(Model.Page + 1)">&raquo;</a>
+            </li>
+        </ul>
+    }
+</div>

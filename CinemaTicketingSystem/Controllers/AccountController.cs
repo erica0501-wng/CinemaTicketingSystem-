@@ -118,6 +118,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
 
         if (u == null)
         {
+            RecordLogin(null, vm.Email, "Unknown email");
             ModelState.AddModelError("", "Invalid email or password.");
             return View(vm);
         }
@@ -125,6 +126,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
         // (2) Login blocking — still locked?
         if (u.LockoutEnd > DateTime.Now)
         {
+            RecordLogin(u, vm.Email, "Account locked");
             ModelState.AddModelError("", LockoutMessage(u.LockoutEnd.Value));
             return View(vm);
         }
@@ -147,12 +149,14 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
             }
 
             db.SaveChanges();
+            RecordLogin(u, vm.Email, u.LockoutEnd > DateTime.Now ? "Wrong password (account locked)" : "Wrong password");
             return View(vm);
         }
 
         // (4) Blocked by admin
         if (u.IsBlocked)
         {
+            RecordLogin(u, vm.Email, "Account blocked");
             ModelState.AddModelError("", "Your account has been blocked. Please contact the cinema administrator.");
             return View(vm);
         }
@@ -164,10 +168,12 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
         // (5) Member must verify email first
         if (u is Member { IsEmailVerified: false } m)
         {
+            RecordLogin(u, vm.Email, "Email not verified");
             if (SendOtp(m)) TempData["Info"] = "Please verify your email. An OTP has been sent to " + m.Email;
             return RedirectToAction("VerifyEmail", new { email = m.Email });
         }
 
+        RecordLogin(u, vm.Email);
         await hp.SignIn(u, vm.RememberMe);
         TempData["Info"] = $"Welcome back, {u.Name}!";
 
@@ -294,6 +300,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
         db.Tokens.Remove(t!);
         db.SaveChanges();
 
+        RecordLogin(m, m.Email);
         await hp.SignIn(m, false);
         TempData["Info"] = $"Email verified. Welcome to CineHub, {m.Name}!";
         return Redirect("/");
@@ -475,6 +482,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
             PhotoURL = u.PhotoURL,
         };
 
+        ViewBag.History = RecentLogins(u);
         return View(vm);
     }
 
@@ -497,6 +505,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
             // Not posted by the form -> repopulate
             vm.Email = u.Email;
             vm.PhotoURL = u.PhotoURL;
+            ViewBag.History = RecentLogins(u);
             return View(vm);
         }
 
@@ -531,6 +540,29 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
     private bool IsValid(string key)
     {
         return ModelState.GetFieldValidationState(key) == ModelValidationState.Valid;
+    }
+
+    // Save one row of the login history. success = reason is null.
+    private void RecordLogin(User? u, string typedEmail, string? reason = null)
+    {
+        var email = (typedEmail ?? "").Trim();
+        if (email.Length > 100) email = email[..100];   // column size
+
+        db.LoginHistories.Add(new LoginHistory
+        {
+            UserId = u?.Id,
+            Email = email,
+            Success = reason == null,
+            Reason = reason,
+            IpAddress = ClientInfo.Ip(HttpContext),
+            Device = ClientInfo.Device(HttpContext),
+        });
+        db.SaveChanges();
+    }
+
+    private List<LoginHistory> RecentLogins(User u)
+    {
+        return db.LoginHistories.Where(h => h.UserId == u.Id).OrderByDescending(h => h.Id).Take(10).ToList();
     }
 
     private User? CurrentUser()
