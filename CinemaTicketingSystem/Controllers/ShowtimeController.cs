@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -296,6 +297,7 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
     [HttpPost]
     public IActionResult Cancel(int id)
     {
+        using var transaction = db.Database.BeginTransaction(IsolationLevel.Serializable);
         var s = db.Showtimes
                   .Include(s => s.Movie)
                   .Include(s => s.Hall).ThenInclude(h => h.Cinema)
@@ -306,6 +308,12 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
         if (s.Status != ShowtimeStatus.Scheduled || s.StartTime <= DateTime.Now)
         {
             TempData["Info"] = "Only upcoming scheduled showtimes can be cancelled.";
+            return RedirectToAction("Detail", new { id });
+        }
+
+        if (db.Payments.Any(p => p.Booking.ShowtimeId == id && p.Status == BookingStatus.Pending))
+        {
+            TempData["Info"] = "Wait for the pending checkout to complete or expire before cancelling this showtime.";
             return RedirectToAction("Detail", new { id });
         }
 
@@ -322,6 +330,8 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
 
         db.SeatHolds.RemoveRange(db.SeatHolds.Where(h => h.ShowtimeId == id));
         db.SaveChanges();
+
+        transaction.Commit();
 
         var info = $"Showtime #{s.Id} cancelled.";
         if (bookings.Count > 0)

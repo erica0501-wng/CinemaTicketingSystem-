@@ -1,25 +1,13 @@
+using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace CinemaTicketingSystem.Controllers;
 
-// ============================================================================
-// Module 6 & 7: Ticket Booking and Payment, Admin Booking Maintenance
-// PIC: Loong Qian Xing
-// Member : Select showtime, interactive seat selection, real-time availability,
-//          temporary seat reservation (SeatHold), price calculation,
-//          Stripe payment, SMS + e-ticket email with QR, history, cancellation
-// Admin  : Booking maintenance, AJAX search/sort/paging
-//
-// Flow:  /Movie/Seats/5  (select seats)  --POST Hold-->  SeatHold x N (10 min)
-//        /Booking/Checkout/5  (summary + countdown)  --POST Pay-->  Booking (Paid) + Tickets
-//        /Booking/Done/12  (confirmation)
-// TODO (PIC): replace the demo payment in Pay() with Stripe Checkout.
-// ============================================================================
 [Authorize(Roles = Roles.Member)]
 [AutoValidateAntiforgeryToken]
-public class BookingController(DB db, Helper hp) : Controller
+public class BookingController(DB db, Helper hp, BookingPayments stripe, PaymentConfirmation confirmation, BookingMessages messages, ILogger<BookingController> logger) : Controller
 {
     public const int MaxSeats = 10;            // max tickets per booking
     public const int HoldMinutes = 10;         // seat reservation time during checkout
@@ -36,6 +24,7 @@ public class BookingController(DB db, Helper hp) : Controller
         var now = DateTime.Now;
         seatIds = seatIds.Distinct().ToArray();
 
+        using var tx = db.Database.BeginTransaction(IsolationLevel.Serializable);
         var s = db.Showtimes.Include(x => x.Hall).FirstOrDefault(x => x.Id == showtimeId);
         if (s == null) return NotFound();
 
@@ -67,7 +56,7 @@ public class BookingController(DB db, Helper hp) : Controller
             return Redirect($"/Movie/Seats/{showtimeId}");
         }
 
-        // Replace: my old holds for this showtime + expired holds on these seats
+        // Replace my old holds and reclaim expired holds within the same transaction.
         db.SeatHolds.RemoveRange(db.SeatHolds.Where(h => h.ShowtimeId == s.Id &&
             (h.MemberId == memberId || (seatIds.Contains(h.SeatId) && h.ExpiresAt <= now))));
 
@@ -78,13 +67,14 @@ public class BookingController(DB db, Helper hp) : Controller
                 ShowtimeId = s.Id,
                 SeatId = id,
                 MemberId = memberId,
-                ExpiresAt = now.AddMinutes(HoldMinutes),
+                ExpiresAt = s.StartTime < now.AddMinutes(HoldMinutes) ? s.StartTime : now.AddMinutes(HoldMinutes),
             });
         }
 
         try
         {
             db.SaveChanges();
+            tx.Commit();
         }
         catch (DbUpdateException)
         {
@@ -119,63 +109,132 @@ public class BookingController(DB db, Helper hp) : Controller
         return Redirect($"/Movie/Seats/{id}");
     }
 
-    // POST: Booking/Pay/5  (DEMO payment — creates a paid booking)
     [HttpPost]
-    public IActionResult Pay(int id)
+    public async Task<IActionResult> Pay(int id)
     {
-        var vm = BuildCheckout(id);
-        if (vm == null)
+        if (stripe.SetupError is string setupError)
         {
-            TempData["Info"] = "Your seat reservation has expired. Please select your seats again.";
-            return Redirect($"/Movie/Seats/{id}");
+            TempData["Info"] = setupError;
+            return RedirectToAction(nameof(Checkout), new { id });
         }
 
-        var booking = new Booking
+        try
         {
-            MemberId = vm.MemberId,
-            ShowtimeId = id,
-            TotalAmount = vm.Total,
-            Status = BookingStatus.Paid,
-            PaidAt = DateTime.Now,
-        };
+            await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            var vm = BuildCheckout(id);
+            if (vm == null)
+            {
+                TempData["Info"] = "Your seat reservation has expired. Please select your seats again.";
+                return Redirect($"/Movie/Seats/{id}");
+            }
 
-        foreach (var line in vm.Lines)
+            var booking = new Booking
+            {
+                MemberId = vm.MemberId,
+                ShowtimeId = id,
+                TotalAmount = vm.Total,
+                Tickets = vm.Lines.Select(line => new Ticket { SeatId = line.Seat.Id, Price = line.Price }).ToList()
+            };
+
+            db.Bookings.Add(booking);
+            db.SeatHolds.RemoveRange(db.SeatHolds.Where(h => h.ShowtimeId == id && h.MemberId == vm.MemberId));
+            await db.SaveChangesAsync();
+
+            var returnUrl = Url.ActionLink(nameof(Return), values: new { id = booking.Id }, protocol: "https")!;
+            var session = await stripe.Start(booking, returnUrl);
+            db.Payments.Add(new Payment
+            {
+                BookingId = booking.Id,
+                SessionId = session.GetProperty("id").GetString(),
+                Amount = booking.TotalAmount,
+                ExpiresAt = vm.ExpiresAt
+            });
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return Redirect(session.GetProperty("url").GetString()!);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
         {
-            booking.Tickets.Add(new Ticket { SeatId = line.Seat.Id, Price = line.Price });
+            logger.LogWarning("Stripe rejected the configured Sandbox API key");
+            TempData["Info"] = "Stripe rejected the Sandbox API key. Check the key in the project's User Secrets.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or DbUpdateException or TaskCanceledException
+            or Microsoft.Data.SqlClient.SqlException)
+        {
+            logger.LogWarning(ex, "Could not start checkout for showtime {ShowtimeId}", id);
+            TempData["Info"] = "Checkout could not start. Please try again while your seats are reserved.";
         }
 
-        db.Bookings.Add(booking);
-        db.SeatHolds.RemoveRange(db.SeatHolds.Where(h => h.ShowtimeId == id && h.MemberId == vm.MemberId));
-        db.SaveChanges();
-
-        return RedirectToAction("Done", new { id = booking.Id });
+        return RedirectToAction(nameof(Checkout), new { id });
     }
 
-    // GET: Booking/Done/12  (confirmation of my booking)
+    public Task<IActionResult> Return(int id) => Reconcile(id, close: false);
+
+    [HttpPost]
+    public Task<IActionResult> Abandon(int id) => Reconcile(id, close: true);
+
+    private async Task<IActionResult> Reconcile(int id, bool close)
+    {
+        var memberId = hp.GetUserId();
+        var booking = await db.Bookings.AsNoTracking().Include(b => b.Payment)
+            .SingleOrDefaultAsync(b => b.Id == id && b.MemberId == memberId);
+        if (booking == null) return NotFound();
+
+        if (booking.Status == BookingStatus.Pending && booking.Payment?.SessionId is string sessionId)
+        {
+            try
+            {
+                var session = close ? await stripe.Close(sessionId) : await stripe.Get(sessionId);
+                await confirmation.Update(session);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException
+                or DbUpdateException or Microsoft.Data.SqlClient.SqlException)
+            {
+                logger.LogWarning(ex, "Could not reconcile Stripe checkout for booking {BookingId}", id);
+                TempData["Info"] = "The payment status could not be refreshed. Please try again.";
+            }
+        }
+
+        return RedirectToAction(nameof(Done), new { id });
+    }
+
     public IActionResult Done(int id)
     {
         var memberId = hp.GetUserId();
-        var b = db.Bookings
-                  .Include(b => b.Showtime).ThenInclude(s => s.Movie)
-                  .Include(b => b.Showtime).ThenInclude(s => s.Hall).ThenInclude(h => h.Cinema)
-                  .Include(b => b.Tickets).ThenInclude(t => t.Seat).ThenInclude(s => s.SeatCategory)
-                  .FirstOrDefault(b => b.Id == id && b.MemberId == memberId);
-
-        if (b == null) return NotFound();
-        return View(b);
+        var booking = db.Bookings.AsNoTracking().Details().FirstOrDefault(b => b.Id == id && b.MemberId == memberId);
+        return booking == null ? NotFound() : View(booking);
     }
 
-    // GET: Booking/History
     public IActionResult History()
     {
-        return View("ComingSoon");
+        var memberId = hp.GetUserId();
+        return View(db.Bookings.AsNoTracking().Include(b => b.Showtime).ThenInclude(s => s.Movie)
+            .Where(b => b.MemberId == memberId).OrderByDescending(b => b.Id).ToList());
     }
 
-    // GET: Booking/Manage
-    [Authorize(Roles = Roles.Admin)]
-    public IActionResult Manage()
+    [HttpPost]
+    public IActionResult Cancel(int id)
     {
-        return View("ComingSoon");
+        var memberId = hp.GetUserId()!.Value;
+        var booking = db.Bookings.AsNoTracking().Include(b => b.Member)
+            .SingleOrDefault(b => b.Id == id && b.MemberId == memberId);
+        if (booking == null) return NotFound();
+
+        TempData["Info"] = db.CancelPaid(id, memberId) == 0
+            ? "Only paid, unused bookings for upcoming showtimes can be cancelled."
+            : messages.Cancelled(booking)
+                ? "Booking cancelled. No refund was issued."
+                : "Booking cancelled. No refund was issued. The SMS could not be sent.";
+        return RedirectToAction(nameof(Done), new { id });
+    }
+
+    public IActionResult Qr(int id)
+    {
+        var memberId = hp.GetUserId();
+        var code = db.Tickets.Where(t => t.Id == id && t.Booking.MemberId == memberId &&
+            t.Booking.Status == BookingStatus.Paid).Select(t => t.QrCode).SingleOrDefault();
+        Response.Headers.CacheControl = "no-store";
+        return code is Guid qr ? File(BookingMessages.QrImage(qr), "image/png") : NotFound();
     }
 
     // ------------------------------------------------------------------------
@@ -197,6 +256,9 @@ public class BookingController(DB db, Helper hp) : Controller
                   .Include(x => x.Movie)
                   .Include(x => x.Hall).ThenInclude(h => h.Cinema)
                   .First(x => x.Id == showtimeId);
+
+        if (s.Status != ShowtimeStatus.Scheduled || s.StartTime <= now ||
+            holds.Any(h => !h.Seat.IsActive || h.Seat.HallId != s.HallId)) return null;
 
         var prices = db.ShowtimePrices.Where(p => p.ShowtimeId == showtimeId)
                                       .ToDictionary(p => p.SeatCategoryId, p => p.Price);

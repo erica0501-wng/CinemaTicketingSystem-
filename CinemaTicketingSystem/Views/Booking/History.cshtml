@@ -1,0 +1,27 @@
+@model List<Booking>
+@{ ViewBag.Title = "Booking History"; }
+
+@if (Model.Count == 0)
+{
+    <p>You have no bookings yet. <a asp-controller="Movie" asp-action="Index">Browse movies</a>.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Booking</th><th>Movie</th><th>Showtime</th><th>Status</th><th>Total</th></tr></thead>
+            <tbody>
+            @foreach (var booking in Model)
+            {
+                <tr>
+                    <td><a asp-action="Done" asp-route-id="@booking.Id">#@booking.Id</a></td>
+                    <td>@booking.Showtime.Movie.Title</td>
+                    <td>@booking.Showtime.StartTime.ToString("g")</td>
+                    <td>@booking.Status</td>
+                    <td>RM @booking.TotalAmount.ToString("N2")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

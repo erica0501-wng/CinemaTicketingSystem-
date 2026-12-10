@@ -33,6 +33,7 @@ public class DB(DbContextOptions options) : DbContext(options)
 
     // Booking / Payment / Report (PIC: Loong Qian Xing)
     public DbSet<Booking> Bookings { get; set; }
+    public DbSet<Payment> Payments { get; set; }
     public DbSet<Ticket> Tickets { get; set; }
     public DbSet<SeatHold> SeatHolds { get; set; }
 }
@@ -343,9 +344,6 @@ public class Booking
     [MaxLength(20)]
     public string Status { get; set; } = BookingStatus.Pending;
 
-    [MaxLength(200)]
-    public string? StripeSessionId { get; set; }
-
     public DateTime? PaidAt { get; set; }
     public DateTime? CancelledAt { get; set; }
 
@@ -356,9 +354,29 @@ public class Booking
     public Showtime Showtime { get; set; } = null!;
 
     public List<Ticket> Tickets { get; set; } = [];
+    public Payment? Payment { get; set; }
+}
+
+[Index(nameof(SessionId), IsUnique = true)]
+public class Payment
+{
+    [Key]
+    public int BookingId { get; set; }
+    public Booking Booking { get; set; } = null!;
+
+    [MaxLength(200)]
+    public string? SessionId { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+
+    [Precision(10, 2)]
+    public decimal Amount { get; set; }
+
+    [MaxLength(20)]
+    public string Status { get; set; } = BookingStatus.Pending;
 }
 
 // One ticket = one seat in a booking
+[Index(nameof(QrCode), IsUnique = true)]
 public class Ticket
 {
     [Key]
@@ -366,6 +384,8 @@ public class Ticket
 
     [Precision(8, 2)]
     public decimal Price { get; set; }
+
+    public Guid? QrCode { get; set; }
 
     public DateTime? CheckedInAt { get; set; }       // QR ticket verification
 

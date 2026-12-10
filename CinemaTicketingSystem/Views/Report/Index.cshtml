@@ -1,0 +1,76 @@
+@using System.Globalization
+@model SalesReport
+@{
+    ViewBag.Title = "Sales Reports";
+    var from = ((DateTime)ViewBag.FromDate).ToString("yyyy-MM-dd");
+    var to = ((DateTime)ViewBag.ToDate).ToString("yyyy-MM-dd");
+    var max = Model.Daily.Count == 0 ? 0 : Model.Daily.Max(day => day.Amount);
+    var leading = Model.Movies.FirstOrDefault();
+}
+
+<form asp-action="Index" method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-auto"><label for="report-from" class="form-label">Paid from</label>
+        <input id="report-from" type="date" name="from" value="@from" class="form-control" required></div>
+    <div class="col-auto"><label for="report-to" class="form-label">Paid through</label>
+        <input id="report-to" type="date" name="to" value="@to" class="form-control" required></div>
+    <div class="col-auto"><button class="btn btn-primary">Generate reports</button></div>
+</form>
+@if (ViewBag.ReportError is string error)
+{
+    <div class="alert alert-warning">@error</div>
+}
+else if (leading == null)
+{
+    <p>No payments were recorded in this date range.</p>
+}
+else
+{
+    <p>Gross sales <strong>RM @Model.Daily.Sum(day => day.Amount).ToString("N2")</strong>
+       across <strong>@Model.Daily.Sum(day => day.Bookings)</strong> paid bookings.
+       Gross sales and tickets sold include payments retained after cancellation.</p>
+    <p>Top-selling movie@(Model.Movies.Count(movie => movie.Tickets == leading.Tickets) > 1 ? "s" : "")
+        <strong>@string.Join(", ", Model.Movies.TakeWhile(movie => movie.Tickets == leading.Tickets).Select(movie => movie.Title))</strong>
+        (@leading.Tickets tickets each).</p>
+
+    <h2 class="h4 mt-4">Daily sales</h2>
+    <div class="table-responsive">
+    <table class="table align-middle">
+        <thead><tr><th>Date</th><th>Paid bookings</th><th>Gross sales</th><th>Relative gross sales</th></tr></thead>
+        <tbody>
+        @foreach (var day in Model.Daily)
+        {
+            var width = (max > 0 ? day.Amount / max * 100 : 0).ToString("0.##", CultureInfo.InvariantCulture);
+            <tr><td>@day.Date.ToString("d MMM yyyy")</td><td>@day.Bookings</td><td>RM @day.Amount.ToString("N2")</td>
+                <td class="w-25"><div class="progress" aria-hidden="true"><div class="progress-bar" style="width: @(width)%"></div></div></td></tr>
+        }
+        </tbody>
+    </table>
+    </div>
+
+    <h2 class="h4 mt-4">Grossing by movie</h2>
+    <div class="table-responsive">
+    <table class="table">
+        <thead><tr><th>Movie</th><th>Tickets sold</th><th>Gross sales</th></tr></thead>
+        <tbody>
+        @foreach (var movie in Model.Movies.OrderByDescending(movie => movie.Amount).ThenBy(movie => movie.Title))
+        {
+            <tr><td>@movie.Title</td><td>@movie.Tickets</td><td>RM @movie.Amount.ToString("N2")</td></tr>
+        }
+        </tbody>
+    </table>
+    </div>
+
+    <h2 class="h4 mt-4">Customer report</h2>
+    <div class="table-responsive">
+    <table class="table">
+        <thead><tr><th>Member</th><th>Email</th><th>Paid bookings</th><th>Cancelled after payment</th><th>Amount paid</th></tr></thead>
+        <tbody>
+        @foreach (var customer in Model.Customers)
+        {
+            <tr><td>@customer.Name</td><td>@customer.Email</td><td>@customer.Bookings</td>
+                <td>@customer.Cancelled</td><td>RM @customer.Amount.ToString("N2")</td></tr>
+        }
+        </tbody>
+    </table>
+    </div>
+}

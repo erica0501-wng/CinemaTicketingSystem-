@@ -1,0 +1,35 @@
+@model PagedList<Booking>
+@{
+    var columns = new[] { ("member", "Member"), ("movie", "Movie"), ("date", "Booked"), ("total", "Total") };
+}
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Booking</th>
+                @foreach (var (key, label) in columns)
+                {
+                    var active = ViewBag.Sort == key;
+                    var next = active && ViewBag.Dir == "asc" ? "desc" : "asc";
+                    var indicator = active ? (ViewBag.Dir == "asc" ? " ↑" : " ↓") : "";
+                    <th><a href="#" data-sort="@key" data-dir="@next">@label@indicator</a></th>
+                }
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var booking in Model.Items)
+        {
+            <tr>
+                <td><a asp-action="Detail" asp-route-id="@booking.Id">#@booking.Id</a></td>
+                <td>@booking.Member.Name</td>
+                <td>@booking.Showtime.Movie.Title</td>
+                <td>@booking.BookingTime.ToString("g")</td>
+                <td>RM @booking.TotalAmount.ToString("N2")</td>
+                <td>@booking.Status</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="@((Model.Page, Model.TotalPages, Model.From, Model.To, Model.TotalCount))" />
