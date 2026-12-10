@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 @inject DB db
 @inject Helper hp
 <html lang="en" data-bs-theme="dark">
@@ -93,6 +93,10 @@
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><a class="dropdown-item" href="/Account/Profile">Profile</a></li>
+                                @if (User.IsInRole(Roles.Member))
+                                {
+                                    <li><a class="dropdown-item" asp-controller="Booking" asp-action="History">Booking History</a></li>
+                                }
                                 <li><a class="dropdown-item" href="/Account/ChangePassword">Change Password</a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>

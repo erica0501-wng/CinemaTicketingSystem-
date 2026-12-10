@@ -1,57 +1,21 @@
-@* Booking confirmation (PIC: Loong Qian Xing) *@
 @model Booking
-@{
-    var s = Model.Showtime;
-    var m = s.Movie;
-    ViewBag.Title = "Booking Confirmed";
-    ViewBag.HideTitle = true;
-    var poster = m.PosterURL != null ? "/posters/" + m.PosterURL : "/images/no-poster.svg";
+@{ ViewBag.Title = $"Booking #{Model.Id}"; }
+
+<partial name="_BookingDetails" model="Model" />
+
+@if (Model.Status == BookingStatus.Pending)
+{
+    <p>Payment is pending. If you completed checkout, refresh the payment status.</p>
+    <form asp-action="Abandon" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 mb-3">
+        <a class="btn btn-outline-primary" asp-action="Return" asp-route-id="@Model.Id">Refresh payment status</a>
+        <button class="btn btn-outline-secondary">Close unpaid checkout</button>
+    </form>
 }
-
-@section head {
-    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true">
+@if (Model.CanCancel())
+{
+    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="mb-3">
+        <p>Cancelling releases all seats in this booking. No refund will be issued.</p>
+        <button class="btn btn-outline-danger">Cancel booking</button>
+    </form>
 }
-
-<div class="bk">
-    <div class="bk-done">
-        <i class="bi bi-check-circle-fill"></i>
-        <h1>Booking Confirmed!</h1>
-        <p>Booking no. <b>#@Model.Id.ToString("D6")</b> · paid @Model.PaidAt?.ToString("d MMM yyyy, h:mm tt")</p>
-    </div>
-
-    <div class="bk-card">
-        <div class="bk-movie">
-            <img src="@poster" class="poster" alt="@m.Title">
-            <div>
-                <h2>@m.Title</h2>
-                <div class="bk-meta">@m.Classification · @MovieText.Language(m.Language) · @MovieText.Duration(m.DurationMinutes)</div>
-                <div><i class="bi bi-geo-alt"></i> @s.Hall.Cinema.Name · @s.Hall.Name</div>
-                <div><i class="bi bi-calendar-event"></i> @s.StartTime.ToString("ddd, d MMM yyyy · h:mm tt")</div>
-            </div>
-        </div>
-
-        <table class="bk-table">
-            <thead>
-                <tr><th>Seat</th><th>Type</th><th class="text-end">Price</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var t in Model.Tickets.OrderBy(t => t.Seat.Row).ThenBy(t => t.Seat.Number))
-                {
-                    <tr>
-                        <td><b>@t.Seat.Code</b></td>
-                        <td><i class="bk-dot" style="background:@t.Seat.SeatCategory.Color"></i> @t.Seat.SeatCategory.Name</td>
-                        <td class="text-end">RM @t.Price.ToString("N2")</td>
-                    </tr>
-                }
-            </tbody>
-            <tfoot>
-                <tr><td colspan="2">Total paid</td><td class="text-end">RM @Model.TotalAmount.ToString("N2")</td></tr>
-            </tfoot>
-        </table>
-
-        <div class="bk-actions">
-            <a href="/Movie" class="bk-btn bk-btn-outline">Browse More Movies</a>
-            <a href="/" class="bk-btn bk-btn-primary"><i class="bi bi-house"></i> Back to Home</a>
-        </div>
-    </div>
-</div>
+<a asp-action="History">Back to booking history</a>

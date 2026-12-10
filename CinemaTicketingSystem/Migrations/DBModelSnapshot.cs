@@ -50,10 +50,6 @@ namespace CinemaTicketingSystem.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<string>("StripeSessionId")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
@@ -220,6 +216,36 @@ namespace CinemaTicketingSystem.Migrations
                     b.HasIndex("MovieId");
 
                     b.ToTable("MoviePhotos");
+                });
+
+            modelBuilder.Entity("CinemaTicketingSystem.Models.Payment", b =>
+                {
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SessionId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("BookingId");
+
+                    b.HasIndex("SessionId")
+                        .IsUnique()
+                        .HasFilter("[SessionId] IS NOT NULL");
+
+                    b.ToTable("Payments");
                 });
 
             modelBuilder.Entity("CinemaTicketingSystem.Models.Seat", b =>
@@ -396,12 +422,19 @@ namespace CinemaTicketingSystem.Migrations
                         .HasPrecision(8, 2)
                         .HasColumnType("decimal(8,2)");
 
+                    b.Property<Guid?>("QrCode")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("SeatId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("BookingId");
+
+                    b.HasIndex("QrCode")
+                        .IsUnique()
+                        .HasFilter("[QrCode] IS NOT NULL");
 
                     b.HasIndex("SeatId");
 
@@ -568,6 +601,17 @@ namespace CinemaTicketingSystem.Migrations
                     b.Navigation("Movie");
                 });
 
+            modelBuilder.Entity("CinemaTicketingSystem.Models.Payment", b =>
+                {
+                    b.HasOne("CinemaTicketingSystem.Models.Booking", "Booking")
+                        .WithOne("Payment")
+                        .HasForeignKey("CinemaTicketingSystem.Models.Payment", "BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+                });
+
             modelBuilder.Entity("CinemaTicketingSystem.Models.Seat", b =>
                 {
                     b.HasOne("CinemaTicketingSystem.Models.Hall", "Hall")
@@ -684,6 +728,8 @@ namespace CinemaTicketingSystem.Migrations
 
             modelBuilder.Entity("CinemaTicketingSystem.Models.Booking", b =>
                 {
+                    b.Navigation("Payment");
+
                     b.Navigation("Tickets");
                 });
 

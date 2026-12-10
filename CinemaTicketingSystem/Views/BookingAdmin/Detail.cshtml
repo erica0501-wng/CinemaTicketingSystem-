@@ -1,0 +1,13 @@
+@model Booking
+@{ ViewBag.Title = $"Booking #{Model.Id}"; }
+
+<p><strong>Member</strong> @Model.Member.Name (@Model.Member.Email)</p>
+<partial name="_BookingDetails" model="Model" />
+@if (Model.CanCancel())
+{
+    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="mb-3">
+        <p>Cancelling releases all seats and sends an SMS to the member. No refund will be issued.</p>
+        <button class="btn btn-outline-danger">Cancel booking</button>
+    </form>
+}
+<a asp-action="Index">Back to booking maintenance</a>

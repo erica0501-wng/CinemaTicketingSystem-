@@ -10,15 +10,24 @@ builder.Services.AddControllersWithViews();
 
 // Database — SQL Server Express LocalDB (file-based: DB.mdf in project folder)
 // Initial Catalog lets EF create the .mdf automatically if it does not exist.
-builder.Services.AddSqlServer<DB>($@"
+var connectionString = builder.Configuration.GetConnectionString("CinemaTicketingSystem") ?? $@"
     Data Source=(LocalDB)\MSSQLLocalDB;
     Initial Catalog=CinemaTicketingSystem;
     AttachDbFilename={builder.Environment.ContentRootPath}\DB.mdf;
-");
+";
+builder.Services.AddSqlServer<DB>(connectionString);
 
 // Shared helper
 builder.Services.AddScoped<Helper>();
+builder.Services.AddScoped<BookingMessages>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<PaymentConfirmation>();
+builder.Services.AddHttpClient<BookingPayments>(client =>
+{
+    client.BaseAddress = new Uri("https://api.stripe.com/v1/");
+    client.Timeout = TimeSpan.FromSeconds(12);
+});
+builder.Services.AddHostedService<CheckoutExpiry>();
 
 // Security — manual cookie-based authentication (NOT ASP.NET Core Identity)
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

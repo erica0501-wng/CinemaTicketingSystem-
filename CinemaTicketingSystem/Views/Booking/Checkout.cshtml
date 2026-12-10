@@ -17,7 +17,7 @@
 <div class="bk">
     <h1 class="bk-title">Checkout</h1>
 
-    <div class="bk-timer" id="bk-timer" data-seconds="@secondsLeft" data-back="/Movie/Seats/@s.Id">
+    <div class="bk-timer" id="bk-timer" data-seconds="@secondsLeft">
         <i class="bi bi-hourglass-split"></i>
         Your seats are reserved for <b id="bk-left">--:--</b>
     </div>
@@ -53,42 +53,17 @@
         </table>
 
         <div class="bk-actions">
-            <form method="post" action="/Booking/Release/@s.Id">
+            <form asp-action="Release" asp-route-id="@s.Id" method="post">
                 <button class="bk-btn bk-btn-outline"><i class="bi bi-arrow-left"></i> Change Seats</button>
             </form>
-            <form method="post" action="/Booking/Pay/@s.Id" id="bk-pay">
+            <form asp-action="Pay" asp-route-id="@s.Id" method="post" id="bk-pay">
                 <button class="bk-btn bk-btn-primary"><i class="bi bi-credit-card"></i> Pay RM @Model.Total.ToString("N2")</button>
             </form>
         </div>
-        <p class="bk-note">Demo payment — no real charge is made.</p>
+        <p class="bk-note">Stripe Sandbox uses test cards. No real money is charged.</p>
     </div>
 </div>
 
 @section foot {
-    <script>
-        // Countdown: when the reservation expires, go back to the seat plan
-        (() => {
-            const $t = $('#bk-timer');
-            let left = +$t.data('seconds');
-
-            const tick = () => {
-                if (left <= 0) {
-                    alert('Your seat reservation has expired. Please select your seats again.');
-                    location = $t.data('back');
-                    return;
-                }
-                const mm = String(Math.floor(left / 60)).padStart(2, '0');
-                const ss = String(left % 60).padStart(2, '0');
-                $('#bk-left').text(`${mm}:${ss}`);
-                $t.toggleClass('urgent', left <= 60);
-                left--;
-            };
-
-            tick();
-            setInterval(tick, 1000);
-
-            // Avoid double payment
-            $('#bk-pay').on('submit', e => $(e.currentTarget).find('button').prop('disabled', true).text('Processing...'));
-        })();
-    </script>
+    <script src="/js/booking-checkout.js" asp-append-version="true"></script>
 }

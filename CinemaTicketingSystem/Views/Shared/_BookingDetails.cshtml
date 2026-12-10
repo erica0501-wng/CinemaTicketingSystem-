@@ -1,0 +1,51 @@
+@model Booking
+<dl class="row">
+    <dt class="col-sm-3">Movie</dt><dd class="col-sm-9">@Model.Showtime.Movie.Title</dd>
+    <dt class="col-sm-3">Venue</dt><dd class="col-sm-9">@Model.Showtime.Hall.Cinema.Name, @Model.Showtime.Hall.Name</dd>
+    <dt class="col-sm-3">Showtime</dt><dd class="col-sm-9">@Model.Showtime.StartTime.ToString("g")</dd>
+    <dt class="col-sm-3">Status</dt><dd class="col-sm-9">@Model.Status</dd>
+    <dt class="col-sm-3">Booking total</dt><dd class="col-sm-9">RM @Model.TotalAmount.ToString("N2")</dd>
+    @if (Model.PaidAt is DateTime paid)
+    {
+        <dt class="col-sm-3">Paid</dt><dd class="col-sm-9">@paid.ToString("g")</dd>
+    }
+    @if (Model.CancelledAt is DateTime cancelled)
+    {
+        <dt class="col-sm-3">Cancelled</dt><dd class="col-sm-9">@cancelled.ToString("g")</dd>
+    }
+</dl>
+<table class="table align-middle">
+    <thead><tr><th>Seat</th><th>Category</th><th>Price</th><th>Ticket</th></tr></thead>
+    <tbody>
+    @foreach (var ticket in Model.Tickets.OrderBy(t => t.Seat.Row).ThenBy(t => t.Seat.Number))
+    {
+        <tr>
+            <td>@ticket.Seat.Code</td><td>@ticket.Seat.SeatCategory.Name</td><td>RM @ticket.Price.ToString("N2")</td>
+            <td>
+                @if (Model.Status != BookingStatus.Paid)
+                {
+                    @Model.Status
+                }
+                else if (ticket.CheckedInAt != null)
+                {
+                    <span>Checked in</span>
+                }
+                else if (ticket.QrCode is Guid code && User.IsInRole(Roles.Member))
+                {
+                    <a asp-controller="Booking" asp-action="Qr" asp-route-id="@ticket.Id"
+                       download="ticket-@(ticket.Id).png">Download QR image</a>
+                    <details class="mt-1">
+                        <summary>Show ticket code</summary>
+                        <input type="text" class="form-control form-control-sm font-monospace" size="36"
+                               value="@code.ToString("D")" aria-label="Ticket code for seat @ticket.Seat.Code" readonly>
+                    </details>
+                }
+                else
+                {
+                    <span>Issued</span>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

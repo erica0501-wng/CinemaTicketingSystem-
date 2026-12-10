@@ -97,17 +97,42 @@ dotnet ef database update --project CinemaTicketingSystem
 - After pulling someone else's migration, just run the app (it auto-migrates).
 - Reset your local DB (e.g. to re-seed): `dotnet ef database drop --project CinemaTicketingSystem` then run the app.
 
-## Secrets (Email / SMS / Stripe keys)
+## Secrets (Email / SMS / Stripe Sandbox)
 
 Never put real passwords or API keys in `appsettings.json`. Use **User Secrets**
 (right-click project → *Manage User Secrets*), e.g.:
 
 ```json
 {
-  "Smtp": { "User": "xxx@gmail.com", "Pass": "gmail-app-password" },
-  "Stripe": { "SecretKey": "sk_test_..." }
+  "Smtp": { "User": "xxx@gmail.com", "Pass": "gmail-app-password" }
 }
 ```
+
+## Test booking and reports
+
+### Set up Stripe Sandbox in Visual Studio
+
+1. In Stripe Dashboard, select the Sandbox you want to use. Open its API keys and copy the **secret** key beginning with `sk_test_`. In Visual Studio, right-click the **CinemaTicketingSystem project** and select **Manage User Secrets**. Set `Stripe:SecretKey` to the actual key. Preserve existing entries such as `ConnectionStrings`.
+2. Install the [Stripe CLI](https://docs.stripe.com/cli/install). Open PowerShell, run `stripe login`, and authorize it for the same Stripe account and Sandbox. Start the listener and leave that terminal open:
+
+   ```powershell
+   stripe listen --events checkout.session.completed,checkout.session.expired --forward-to https://localhost:7212/Payment/Webhook
+   ```
+
+   Copy the listener's actual `whsec_` value into `Stripe:WebhookSecret` in User Secrets. The secret printed by the listener signs these local events. No Dashboard webhook endpoint is needed for this setup. If the CLI rejects the local development certificate, first trust it with `dotnet dev-certs https --trust`, or add `--skip-verify` to the local listener command.
+3. Stop any running debug session and press **F5** with the **https** profile. The app applies the migration at startup. If Visual Studio uses a different port, use that port in the listener command.
+4. Sign in as a member, select a future showtime and seats, and click **Pay**. On Stripe Checkout enter card `4242 4242 4242 4242`, any future expiry date, and any three-digit CVC. Look for `checkout.session.completed` with HTTP 200 in the listener. Confirm that **Booking History** shows the booking as **Paid** with its ticket QR codes.
+5. Leave a separate checkout unpaid and let the reservation expire, or choose **Close unpaid checkout** after returning to CineHub. Confirm that the seats become available again. For a separate paid booking, cancel before showtime and confirm its seats are released and its QR no longer verifies. The cancellation issues no refund.
+6. As an admin, open **Booking Maintenance**, **Ticket Verification**, and **Reports**. In Booking History, download a paid ticket QR image or copy its ticket code. In Ticket Verification, upload the PNG or JPEG or paste the code, then check in. A second check-in should be rejected. Check that reports retain amounts paid for cancelled bookings and count those cancellations in the customer report.
+
+Provide test SMTP settings and `Sms:Sid`, `Sms:Token`, and `Sms:From` in User Secrets to verify delivery to an email address and phone you control. Payment and QR verification can be tested without configuring notification delivery.
+
+### How checkout works
+
+- Seat selection creates a temporary hold for up to 10 minutes. When the member clicks **Pay**, the server checks the hold and computes the total from database prices. It creates a pending booking and Stripe Checkout Session. The pending booking keeps the seats reserved after the temporary hold is removed. Card details are entered on the Stripe-hosted page.
+- Stripe sends a signed event to `/Payment/Webhook`. The server verifies the signature and checks the session ID, booking reference, amount, currency, and payment status. Only an authenticated Stripe result can mark the booking as paid. The browser return can also ask the server to retrieve the stored session from Stripe. Repeated confirmations preserve the original tickets.
+- After the paid state and ticket QR codes are saved, the app tries to send the confirmation SMS and e-ticket email. If notifications fail, the booking and QR codes remain available in Booking History.
+- The app checks for expired reservations every 15 seconds. It asks Stripe to close an open session and releases the seats only after Stripe confirms expiry. Stripe also has a 31-minute fallback expiry if the app is offline. A verified payment that completes before Stripe closes the session is honored.
 
 ## Before Submission
 
