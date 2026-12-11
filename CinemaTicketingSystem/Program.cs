@@ -58,7 +58,7 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<DB>();
     var hp = scope.ServiceProvider.GetRequiredService<Helper>();
     db.Database.Migrate();
-    Seeder.Seed(db, hp);
+    Seeder.Seed(db, hp, app.Environment.WebRootPath);
 }
 
 app.MapDefaultControllerRoute();

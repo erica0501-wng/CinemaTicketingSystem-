@@ -16,6 +16,22 @@ public static class MalaysiaStates
     ];
 }
 
+// Regions (groups of states) for the "Regions" dropdown on the movie detail page
+public static class MalaysiaRegions
+{
+    // Always listed in the dropdown. "East Coast" is added only when it has showtimes.
+    public static readonly string[] All = ["East Malaysia", "Klang Valley", "Northern", "Southern"];
+
+    public static string Of(string state) => state switch
+    {
+        "Sabah" or "Sarawak" or "Labuan" => "East Malaysia",
+        "Penang" or "Perak" or "Kedah" or "Perlis" => "Northern",
+        "Johor" or "Melaka" or "Negeri Sembilan" => "Southern",
+        "Kelantan" or "Terengganu" or "Pahang" => "East Coast",
+        _ => "Klang Valley",   // Klang Valley, Kuala Lumpur, Putrajaya, Selangor
+    };
+}
+
 public class CinemaVM
 {
     public int Id { get; set; }

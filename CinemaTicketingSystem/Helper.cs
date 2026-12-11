@@ -229,17 +229,6 @@ public class Helper(IWebHostEnvironment en,
     // Misc
     // ------------------------------------------------------------------------
 
-    // Preferred state/area chosen in the header (cookie set by /js/location.js).
-    // No choice yet = Kuala Lumpur (default).   null = All States/Areas
-    public const string DefaultLocation = "Kuala Lumpur";
-
-    public string? GetLocation()
-    {
-        var v = ct.HttpContext!.Request.Cookies["Location"];
-        if (v == null) return DefaultLocation;
-        return MalaysiaStates.All.Contains(v) ? v : null;
-    }
-
     // Absolute URL e.g. for email links:  hp.BaseUrl() + "/Account/Reset?..."
     public string BaseUrl()
     {

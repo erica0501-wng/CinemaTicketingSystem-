@@ -16,7 +16,7 @@ namespace CinemaTicketingSystem.Controllers;
 // ============================================================================
 [Authorize(Roles = Roles.Admin)]
 [AutoValidateAntiforgeryToken]
-public class CinemaController(DB db, Helper hp) : Controller
+public class CinemaController(DB db) : Controller
 {
     private const int PageSize = 10;
 
@@ -25,13 +25,11 @@ public class CinemaController(DB db, Helper hp) : Controller
     // ========================================================================
 
     // GET: Cinema/List  (cinema cards — AJAX keyword search + state filter)
-    //   /Cinema/List?search=sunway&state=Klang%20Valley&state=Penang&area=mine
-    //   area=mine -> only cinemas in the preferred state/area (header)
+    //   /Cinema/List?search=sunway&state=Klang%20Valley&state=Penang
     [AllowAnonymous]
-    public IActionResult List(string? search, string[] state, string? area)
+    public IActionResult List(string? search, string[] state)
     {
         search = search?.Trim() ?? "";
-        var location = hp.GetLocation();
         var now = DateTime.Now;
         var to = DateTime.Today.AddDays(7);
 
@@ -45,11 +43,6 @@ public class CinemaController(DB db, Helper hp) : Controller
         if (state.Length > 0)
         {
             q = q.Where(c => state.Contains(c.State));
-        }
-
-        if (area == "mine" && location != null)
-        {
-            q = q.Where(c => c.State == location);
         }
 
         var cinemas = q.OrderBy(c => c.Name).ToList();
@@ -70,22 +63,18 @@ public class CinemaController(DB db, Helper hp) : Controller
 
         ViewBag.Search = search;
         ViewBag.State = state;
-        ViewBag.Area = area;
-        ViewBag.Location = location;
         ViewBag.States = db.Cinemas.Select(c => c.State).Distinct().OrderBy(s => s).ToList();
 
         return View(cinemas);
     }
 
     // GET: Cinema/Showtimes?id=5
-    //   Sidebar: cinemas in the preferred state/area (header), grouped by state
-    //            (or in the selected cinema's state if it is outside that area)
+    //   Sidebar: all cinemas, grouped by state
     //   Panel:   movies + showtimes (next 7 days) of the selected cinema
     //   AJAX:    returns the panel only (_CinemaShowtimes) when a cinema is clicked
     [AllowAnonymous]
     public IActionResult Showtimes(int? id)
     {
-        var location = hp.GetLocation();
         var selected = id == null ? null : db.Cinemas.Find(id);
 
         if (Request.Headers.XRequestedWith == "XMLHttpRequest")
@@ -94,11 +83,7 @@ public class CinemaController(DB db, Helper hp) : Controller
             return PartialView("_CinemaShowtimes", CinemaShowtimes(selected));
         }
 
-        // Sidebar area: header location, unless the chosen cinema is elsewhere
-        var area = selected != null && location != null && selected.State != location ? selected.State : location;
-
         var cinemas = db.Cinemas
-                        .Where(c => area == null || c.State == area)
                         .OrderBy(c => c.State).ThenBy(c => c.Name)
                         .ToList();
 
@@ -110,7 +95,6 @@ public class CinemaController(DB db, Helper hp) : Controller
         ViewBag.Genres = db.Genres.Where(g => g.Movies.Any(m => m.Status != MovieStatus.Ended)).OrderBy(g => g.Name).Select(g => g.Name).ToList();
         ViewBag.Languages = active.Select(m => m.Language).Distinct().OrderBy(l => l).ToList();
         ViewBag.Cinemas = cinemas;
-        ViewBag.Location = location;
 
         return View(cinema == null ? null : CinemaShowtimes(cinema));
     }

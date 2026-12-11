@@ -6,32 +6,21 @@ namespace CinemaTicketingSystem.Controllers;
 // ============================================================================
 // Homepage — movie showcase (part of Module 3: Movie Management)
 // PIC: Erica Wong Xiao Yun
-// - Movie showtimes carousel (Now Showing / Coming Soon), filtered by the
-//   preferred state/area chosen in the header
+// - Movie showtimes carousel (Now Showing / Coming Soon)
 // - Top 6 movies ranking (by tickets sold)
 // ============================================================================
-public class HomeController(DB db, Helper hp) : Controller
+public class HomeController(DB db) : Controller
 {
     // GET: Home/Index
     public IActionResult Index()
     {
-        var location = hp.GetLocation();
         var now = DateTime.Now;
 
-        // Now Showing — when a location is chosen, only movies with upcoming showtimes there
+        // Now Showing
         var nowShowing = db.Movies.Include(m => m.Genre).Where(m => m.Status == MovieStatus.NowShowing);
-
-        if (location != null)
-        {
-            nowShowing = nowShowing.Where(m => m.Showtimes.Any(s => s.Status == ShowtimeStatus.Scheduled &&
-                                                                    s.StartTime > now &&
-                                                                    s.Hall.Cinema.State == location));
-        }
 
         var vm = new HomeVM
         {
-            Location = location,
-
             NowShowing = nowShowing.OrderByDescending(m => m.ReleaseDate).ToList(),
 
             ComingSoon = db.Movies

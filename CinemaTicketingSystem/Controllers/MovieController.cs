@@ -112,7 +112,6 @@ public class MovieController(DB db, Helper hp) : Controller
 
         var now = DateTime.Now;
         var to = DateTime.Today.AddDays(ShowDays);
-        var location = hp.GetLocation();
 
         var q = db.Showtimes
                   .Include(s => s.Hall).ThenInclude(h => h.Cinema)
@@ -120,11 +119,9 @@ public class MovieController(DB db, Helper hp) : Controller
                               s.Status == ShowtimeStatus.Scheduled &&
                               s.StartTime > now && s.StartTime < to);
 
-        // All cinemas are loaded; the "Regions" dropdown filters them (default = header location)
+        // All cinemas are loaded; the "Regions" dropdown filters them (default = all)
 
         var showtimes = q.OrderBy(s => s.StartTime).ToList();
-
-        ViewBag.Location = location;
 
         ViewBag.Showtimes = showtimes;
         ViewBag.SeatsLeft = SeatsLeft(showtimes);
