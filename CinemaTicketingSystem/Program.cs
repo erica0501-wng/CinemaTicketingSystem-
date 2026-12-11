@@ -2,6 +2,7 @@ global using CinemaTicketingSystem;
 global using CinemaTicketingSystem.Models;
 global using CinemaTicketingSystem.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,13 +10,36 @@ var builder = WebApplication.CreateBuilder(args);
 // MVC
 builder.Services.AddControllersWithViews();
 
-// Database — SQL Server Express LocalDB (file-based: DB.mdf in project folder)
-// Initial Catalog lets EF create the .mdf automatically if it does not exist.
-var connectionString = builder.Configuration.GetConnectionString("CinemaTicketingSystem") ?? $@"
-    Data Source=(LocalDB)\MSSQLLocalDB;
-    Initial Catalog=CinemaTicketingSystem;
-    AttachDbFilename={builder.Environment.ContentRootPath}\DB.mdf;
-";
+var sharedConnection = builder.Configuration.GetConnectionString("SharedCinemaTicketingSystem");
+string connectionString;
+if (!string.IsNullOrWhiteSpace(sharedConnection))
+{
+    var sharedSql = new SqlConnectionStringBuilder(sharedConnection);
+    if (string.IsNullOrWhiteSpace(sharedSql.DataSource) ||
+        sharedSql.DataSource.StartsWith("(localdb)", StringComparison.OrdinalIgnoreCase) ||
+        !string.IsNullOrWhiteSpace(sharedSql.AttachDBFilename))
+        throw new InvalidOperationException("For a shared database, set the SQL Server and database name. Attach DB.mdf on that server first.");
+
+    connectionString = sharedConnection;
+}
+else
+{
+    // The practical's portable setup uses the DB.mdf next to the project file.
+    // Give each checkout a distinct LocalDB catalog name to avoid attach conflicts.
+    var dataFile = Path.Combine(builder.Environment.ContentRootPath, "DB.mdf");
+    var folderKey = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes(dataFile.ToUpperInvariant())))[..12];
+    var portableSql = new SqlConnectionStringBuilder
+    {
+        DataSource = @"(LocalDB)\MSSQLLocalDB",
+        InitialCatalog = $"CinemaTicketingSystem_{folderKey}",
+        AttachDBFilename = dataFile,
+        IntegratedSecurity = true
+    };
+    var localOverride = builder.Configuration.GetConnectionString("CinemaTicketingSystem");
+    connectionString = string.IsNullOrWhiteSpace(localOverride) ? portableSql.ConnectionString : localOverride;
+}
+
 builder.Services.AddSqlServer<DB>(connectionString);
 
 // Shared helper
