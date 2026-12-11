@@ -1,5 +1,6 @@
 global using CinemaTicketingSystem;
 global using CinemaTicketingSystem.Models;
+global using CinemaTicketingSystem.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 

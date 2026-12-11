@@ -2,7 +2,7 @@ using SkiaSharp;
 using ZXing;
 using ZXing.Common;
 
-namespace CinemaTicketingSystem;
+namespace CinemaTicketingSystem.Services;
 
 public static class TicketQrReader
 {

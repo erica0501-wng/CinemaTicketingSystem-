@@ -1,60 +1,107 @@
 (() => {
-    if (!window.BarcodeDetector || !navigator.mediaDevices?.getUserMedia) return;
-
-    const controls = document.querySelector('#ticket-camera-controls');
-    const button = document.querySelector('#ticket-camera');
+    const form = document.querySelector('#ticket-scan-form');
+    const start = document.querySelector('#ticket-camera-start');
+    const stopButton = document.querySelector('#ticket-camera-stop');
     const status = document.querySelector('#ticket-camera-status');
     const preview = document.querySelector('#ticket-preview');
-    const input = document.querySelector('#ticket-code');
-    controls.hidden = false;
+    const frame = document.createElement('canvas');
+    const context = frame.getContext('2d');
+    let active;
 
-    let stream;
-    let timer;
-
-    function stop() {
-        clearTimeout(timer);
-        stream?.getTracks().forEach(track => track.stop());
-        stream = null;
-        preview.srcObject = null;
-        preview.hidden = true;
-        button.disabled = false;
+    function show(message, accepted) {
+        status.textContent = message;
+        status.className = accepted == null ? 'mt-2' : 'mt-2 alert ' + (accepted ? 'alert-success' : 'alert-warning');
     }
 
-    button.addEventListener('click', async () => {
-        button.disabled = true;
+    function stop() {
+        if (!active) return;
+        clearTimeout(active.timer);
+        active.request.abort();
+        active.stream?.getTracks().forEach(track => track.stop());
+        active = null;
+        preview.srcObject = null;
+        preview.hidden = true;
+        start.disabled = false;
+        stopButton.hidden = true;
+    }
+
+    function capture() {
+        const scale = Math.min(1, 960 / Math.max(preview.videoWidth, preview.videoHeight));
+        frame.width = Math.max(1, Math.round(preview.videoWidth * scale));
+        frame.height = Math.max(1, Math.round(preview.videoHeight * scale));
+        context.drawImage(preview, 0, 0, frame.width, frame.height);
+        return new Promise(resolve => frame.toBlob(resolve, 'image/jpeg', 0.85));
+    }
+
+    async function scan(session) {
+        if (active !== session) return;
         try {
-            const detector = new BarcodeDetector({ formats: ['qr_code'] });
-            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+            if (preview.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+                const image = await capture();
+                if (active !== session) return;
+                if (image) {
+                    const data = new FormData(form);
+                    data.set('frame', image, 'frame.jpg');
+                    const response = await fetch(form.action, { method: 'POST', body: data, signal: session.request.signal });
+                    if (!response.ok || response.redirected) throw new Error('Scan request failed');
+                    const result = await response.json();
+                    if (active !== session) return;
+                    if (result.detected) {
+                        stop();
+                        show([result.message, result.ticket].filter(Boolean).join(' '), result.accepted);
+                        return;
+                    }
+                }
+            }
+            session.timer = setTimeout(() => scan(session), 500);
+        } catch {
+            if (active !== session) return;
+            stop();
+            show('Could not finish the scan. Check your connection and start the webcam again.', false);
+        }
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia || !context) {
+        start.disabled = true;
+        show('The webcam is unavailable. Open CineHub in a browser with camera access over HTTPS.', false);
+        return;
+    }
+
+    start.addEventListener('click', async () => {
+        const session = { request: new AbortController() };
+        active = session;
+        start.disabled = true;
+        stopButton.hidden = false;
+        show('Allow camera access if your browser asks.');
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
+                audio: false
+            });
+            if (active !== session) {
+                stream.getTracks().forEach(track => track.stop());
+                return;
+            }
+            session.stream = stream;
             preview.srcObject = stream;
             preview.hidden = false;
             await preview.play();
-
-            const scan = async () => {
-                if (!stream) return;
-                try {
-                    const codes = await detector.detect(preview);
-                    const ticket = codes.find(item =>
-                        /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(item.rawValue));
-                    if (ticket) {
-                        input.value = ticket.rawValue;
-                        status.textContent = 'Code scanned. Select Verify and check in to admit the ticket.';
-                        stop();
-                        input.focus();
-                        return;
-                    }
-                    timer = setTimeout(scan, 250);
-                } catch {
-                    stop();
-                    status.textContent = 'The camera scan failed. Paste or scan the code into the field.';
-                }
-            };
-            status.textContent = 'Position the ticket QR code in the camera preview.';
-            scan();
-        } catch {
+            if (active !== session) return;
+            show('Hold one ticket QR code steady in the preview.');
+            scan(session);
+        } catch (error) {
+            if (active !== session) return;
             stop();
-            status.textContent = 'Camera access is unavailable. Paste or scan the code into the field.';
+            show(error.name === 'NotAllowedError'
+                ? 'Camera access was blocked. Allow the camera in your browser’s site settings and try again.'
+                : 'Could not open the webcam. Check that it is connected and available.', false);
         }
     });
 
+    stopButton.addEventListener('click', () => {
+        stop();
+        show('Webcam stopped.');
+    });
     window.addEventListener('pagehide', stop);
 })();

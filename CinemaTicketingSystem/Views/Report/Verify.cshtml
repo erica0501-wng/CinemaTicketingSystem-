@@ -1,41 +1,15 @@
-@model Ticket
 @{ ViewBag.Title = "Ticket Verification"; }
 
-<p>Upload a ticket QR image, scan with a supported camera, or paste the ticket code. Verifying a valid ticket checks it in.</p>
+<p>Start the webcam and hold a ticket QR in the preview. A valid ticket is checked in automatically.</p>
 
-<form asp-action="Verify" method="post" class="mb-3">
-    <label for="ticket-code" class="form-label">Ticket code</label>
-    <div class="input-group">
-        <input id="ticket-code" name="code" class="form-control" maxlength="36" autocomplete="off" required autofocus>
-        <button class="btn btn-primary">Verify and check in</button>
-    </div>
-</form>
-
-<form asp-action="Verify" method="post" enctype="multipart/form-data" class="mb-3">
-    <label for="ticket-image" class="form-label">Ticket QR image</label>
-    <div class="input-group">
-        <input id="ticket-image" name="image" type="file" class="form-control" accept="image/png,image/jpeg"
-               aria-describedby="ticket-image-help" required>
-        <button class="btn btn-primary">Upload and check in</button>
-    </div>
-    <div id="ticket-image-help" class="form-text">Use the saved QR image or a clear screenshot (PNG or JPEG, up to 8 MB).</div>
-</form>
-
-<div id="ticket-camera-controls" hidden class="mb-3">
-    <button type="button" id="ticket-camera" class="btn btn-outline-primary">Scan with camera</button>
-    <p id="ticket-camera-status" role="status"></p>
-    <video id="ticket-preview" class="w-100" style="max-width: 32rem" playsinline muted hidden></video>
+<div class="mb-3" id="ticket-scanner">
+    <form asp-action="Scan" method="post" id="ticket-scan-form" class="d-flex gap-2 mb-3">
+        <button type="button" id="ticket-camera-start" class="btn btn-primary">Start webcam</button>
+        <button type="button" id="ticket-camera-stop" class="btn btn-outline-secondary" hidden>Stop webcam</button>
+    </form>
+    <video id="ticket-preview" class="w-100 rounded" style="max-width: 38rem" playsinline muted hidden></video>
+    <p id="ticket-camera-status" class="mt-2" role="status"></p>
 </div>
-
-@if (ViewBag.Result is string result)
-{
-    <div class="alert @(ViewBag.Accepted == true ? "alert-success" : "alert-warning")" role="status">@result</div>
-}
-@if (Model != null)
-{
-    <p>Booking #@Model.BookingId · @Model.Booking.Showtime.Movie.Title · Seat @Model.Seat.Code</p>
-    <p>Showtime @Model.Booking.Showtime.StartTime.ToString("g")</p>
-}
 
 @section foot {
     <script src="/js/ticket-verification.js" asp-append-version="true"></script>
