@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace CinemaTicketingSystem;
+namespace CinemaTicketingSystem.Models;
 
 public static class BookingQueries
 {

@@ -1,13 +1,11 @@
-using System.Data;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 
-namespace CinemaTicketingSystem;
+namespace CinemaTicketingSystem.Services;
 
 public class BookingPayments(HttpClient http, IConfiguration config)
 {
@@ -101,86 +99,5 @@ public class BookingPayments(HttpClient http, IConfiguration config)
                 return true;
         }
         return false;
-    }
-}
-
-public class PaymentConfirmation(DB db, BookingMessages messages)
-{
-    public async Task Update(JsonElement session)
-    {
-        if (session.GetProperty("livemode").GetBoolean()) return;
-
-        var sessionId = session.GetProperty("id").GetString();
-        if (string.IsNullOrWhiteSpace(sessionId)) return;
-        var status = session.GetProperty("status").GetString();
-        var paid = status == "complete" && session.GetProperty("payment_status").GetString() == "paid";
-        if (!paid && status != "expired") return;
-
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        var payment = await db.Payments.Include(p => p.Booking).ThenInclude(b => b.Tickets)
-            .SingleOrDefaultAsync(p => p.SessionId == sessionId);
-        if (payment == null || payment.Status != BookingStatus.Pending ||
-            payment.Booking.Status != BookingStatus.Pending) return;
-
-        var booking = payment.Booking;
-        if (session.GetProperty("client_reference_id").GetString() != booking.Id.ToString(CultureInfo.InvariantCulture) ||
-            session.GetProperty("currency").GetString() != "myr" ||
-            session.GetProperty("amount_total").GetInt64() != BookingPayments.MinorUnits(payment.Amount))
-            return;
-
-        payment.Status = paid ? BookingStatus.Paid : BookingStatus.Cancelled;
-        booking.Status = payment.Status;
-        if (paid)
-        {
-            booking.PaidAt = DateTime.Now;
-            foreach (var ticket in booking.Tickets) ticket.QrCode = Guid.NewGuid();
-        }
-        else
-        {
-            booking.CancelledAt = DateTime.Now;
-        }
-
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        if (paid) messages.Confirmed(booking.Id);
-    }
-}
-
-public class CheckoutExpiry(IServiceScopeFactory scopes, ILogger<CheckoutExpiry> logger) : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
-        while (await timer.WaitForNextTickAsync(stoppingToken))
-        {
-            try
-            {
-                using var scope = scopes.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<DB>();
-                var stripe = scope.ServiceProvider.GetRequiredService<BookingPayments>();
-                var confirmation = scope.ServiceProvider.GetRequiredService<PaymentConfirmation>();
-                var now = DateTime.Now;
-                var sessions = await db.Payments.Where(p => p.Status == BookingStatus.Pending &&
-                    p.ExpiresAt <= now && p.SessionId != null)
-                    .OrderBy(p => p.ExpiresAt).Select(p => p.SessionId!).ToListAsync(stoppingToken);
-                foreach (var id in sessions)
-                {
-                    if (stoppingToken.IsCancellationRequested) break;
-                    try
-                    {
-                        await confirmation.Update(await stripe.Close(id));
-                    }
-                    catch (Exception ex)
-                    {
-                        db.ChangeTracker.Clear();
-                        logger.LogWarning(ex, "Could not reconcile expired checkout {SessionId}", id);
-                    }
-                }
-            }
-            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
-            {
-                logger.LogWarning(ex, "Could not check expired cinema checkouts");
-            }
-        }
     }
 }

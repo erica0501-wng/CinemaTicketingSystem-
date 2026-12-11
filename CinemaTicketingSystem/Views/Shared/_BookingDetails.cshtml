@@ -30,15 +30,9 @@
                 {
                     <span>Checked in</span>
                 }
-                else if (ticket.QrCode is Guid code && User.IsInRole(Roles.Member))
+                else if (ticket.QrCode != null && User.IsInRole(Roles.Member))
                 {
-                    <a asp-controller="Booking" asp-action="Qr" asp-route-id="@ticket.Id"
-                       download="ticket-@(ticket.Id).png">Download QR image</a>
-                    <details class="mt-1">
-                        <summary>Show ticket code</summary>
-                        <input type="text" class="form-control form-control-sm font-monospace" size="36"
-                               value="@code.ToString("D")" aria-label="Ticket code for seat @ticket.Seat.Code" readonly>
-                    </details>
+                    <a asp-controller="Booking" asp-action="Qr" asp-route-id="@ticket.Id">View QR code</a>
                 }
                 else
                 {

@@ -1,0 +1,51 @@
+.report-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.report-chart {
+    border: 1px solid var(--bs-border-color);
+    border-radius: .75rem;
+    padding: 1.25rem;
+}
+
+.report-bar + .report-bar {
+    margin-top: .85rem;
+}
+
+.report-bar-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: .25rem;
+    font-size: .875rem;
+}
+
+.report-bar-label span {
+    overflow-wrap: anywhere;
+}
+
+.report-bar-label strong {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-bar-track {
+    height: .65rem;
+    border-radius: .35rem;
+    background: var(--bs-tertiary-bg);
+}
+
+.report-bar-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--bs-primary);
+}
+
+@media (max-width: 767px) {
+    .report-charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

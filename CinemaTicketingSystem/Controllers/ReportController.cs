@@ -8,31 +8,67 @@ namespace CinemaTicketingSystem.Controllers;
 [AutoValidateAntiforgeryToken]
 public class ReportController(DB db) : Controller
 {
-    public IActionResult Index(DateTime? from, DateTime? to)
+    public IActionResult Index(DateTime? from, DateTime? to, int? cinemaId) =>
+        View(BuildReport(from, to, cinemaId));
+
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Download(DateTime? from, DateTime? to, int? cinemaId)
+    {
+        var report = BuildReport(from, to, cinemaId);
+        if (ViewBag.ReportError != null) return View(nameof(Index), report);
+
+        var cinema = report.Cinemas.SingleOrDefault(item => item.Id == report.CinemaId);
+        var label = cinema == null ? "All cinemas" : $"{cinema.Name}, {cinema.State}";
+        var name = $"CineHub-Sales-{report.From:yyyy-MM-dd}-to-{report.To:yyyy-MM-dd}.pdf";
+        return File(SalesReportPdf.Create(report, label), "application/pdf", name);
+    }
+
+    private SalesReport BuildReport(DateTime? from, DateTime? to, int? cinemaId)
     {
         var today = DateTime.Today;
-        var start = from?.Date ?? today.AddDays(1 - today.Day);
+        var start = from?.Date ?? new DateTime(today.Year, 1, 1);
         var end = to?.Date ?? today;
-        ViewBag.FromDate = start;
-        ViewBag.ToDate = end;
-
-        var model = new SalesReport();
+        var cinemas = db.Cinemas.AsNoTracking().OrderBy(c => c.Name).ThenBy(c => c.State)
+            .Select(c => new ReportCinema(c.Id, c.Name, c.State)).ToList();
+        var model = new SalesReport { From = start, To = end, CinemaId = cinemaId, Cinemas = cinemas };
         if (start > end || end == DateTime.MaxValue.Date || !ModelState.IsValid)
         {
-            ViewBag.ReportError = "Enter a valid date range.";
-            return View(model);
+            ViewBag.ReportError = "Enter a valid payment date range.";
+            return model;
+        }
+        if (cinemaId != null && cinemas.All(cinema => cinema.Id != cinemaId))
+        {
+            ViewBag.ReportError = "Select a cinema from the list.";
+            return model;
         }
 
         var until = end.AddDays(1);
-        // PaidAt is retained on no-refund cancellations. Revenue is cash collected.
+        // No-refund cancellations retain their paid timestamp and gross sales.
         var sales = db.Bookings.AsNoTracking().Where(b => b.PaidAt >= start && b.PaidAt < until);
+        if (cinemaId != null)
+            sales = sales.Where(b => b.Showtime.Hall.CinemaId == cinemaId);
+
         model.Daily = sales.GroupBy(b => b.PaidAt!.Value.Date)
             .OrderBy(g => g.Key)
             .Select(g => new DailySales(g.Key, g.Count(), g.Sum(b => b.TotalAmount))).ToList();
+        var monthlyTotals = model.Daily.GroupBy(day => new DateTime(day.Date.Year, day.Date.Month, 1))
+            .ToDictionary(group => group.Key,
+                group => new MonthlySales(group.Key, group.Sum(day => day.Bookings), group.Sum(day => day.Amount)));
+        var lastMonth = new DateTime(end.Year, end.Month, 1);
+        for (var month = new DateTime(start.Year, start.Month, 1); ; month = month.AddMonths(1))
+        {
+            model.Monthly.Add(monthlyTotals.GetValueOrDefault(month) ?? new MonthlySales(month, 0, 0));
+            if (month == lastMonth) break;
+        }
+
+        model.Locations = sales.GroupBy(b => new
+            { b.Showtime.Hall.CinemaId, b.Showtime.Hall.Cinema.Name, b.Showtime.Hall.Cinema.State })
+            .Select(g => new LocationSales(g.Key.Name, g.Key.State, g.Count(), g.Sum(b => b.TotalAmount)))
+            .ToList().OrderByDescending(location => location.Amount).ThenBy(location => location.Name).ToList();
         var movieTotals = sales.GroupBy(b => new { b.Showtime.MovieId, b.Showtime.Movie.Title })
             .Select(g => new { g.Key.MovieId, g.Key.Title, Amount = g.Sum(b => b.TotalAmount) }).ToList();
-        var ticketTotals = db.Tickets.AsNoTracking()
-            .Where(t => t.Booking.PaidAt >= start && t.Booking.PaidAt < until)
+        var ticketTotals = sales.SelectMany(b => b.Tickets)
             .GroupBy(t => t.Booking.Showtime.MovieId)
             .Select(g => new { MovieId = g.Key, Tickets = g.Count() })
             .ToDictionary(row => row.MovieId, row => row.Tickets);
@@ -42,39 +78,27 @@ public class ReportController(DB db) : Controller
             .Select(g => new CustomerSales(g.Key.Name, g.Key.Email, g.Count(),
                 g.Sum(b => b.Status == BookingStatus.Cancelled ? 1 : 0), g.Sum(b => b.TotalAmount))).ToList()
             .OrderByDescending(row => row.Amount).ThenBy(row => row.Name).ToList();
-        return View(model);
+        return model;
     }
+
 
     public IActionResult Verify() => View();
 
     [HttpPost]
-    [RequestSizeLimit(TicketQrReader.MaxImageBytes + 64 * 1024)]
-    public IActionResult Verify(string? code, IFormFile? image = null)
+    [RequestSizeLimit(1024 * 1024)]
+    public IActionResult Scan(IFormFile? frame)
     {
-        if (image != null)
-        {
-            code = TicketQrReader.Read(image);
-            if (!Guid.TryParse(code, out _))
-            {
-                ViewBag.Result = "No ticket QR code could be read. Upload a clear PNG or JPEG up to 8 MB and 16 megapixels.";
-                return View();
-            }
-        }
-
+        if (frame == null) return BadRequest();
+        var code = TicketQrReader.Read(frame);
+        if (code == null) return Json(new { detected = false });
         if (!Guid.TryParse(code, out var qr))
-        {
-            ViewBag.Result = "Enter a valid ticket QR code.";
-            return View();
-        }
+            return Json(new { detected = true, accepted = false, message = "This QR code is not a CineHub ticket." });
 
         var ticket = db.Tickets.AsNoTracking().Include(t => t.Seat)
             .Include(t => t.Booking).ThenInclude(b => b.Showtime).ThenInclude(s => s.Movie)
             .SingleOrDefault(t => t.QrCode == qr);
         if (ticket == null)
-        {
-            ViewBag.Result = "Ticket code was not found.";
-            return View();
-        }
+            return Json(new { detected = true, accepted = false, message = "Ticket was not found." });
 
         var now = DateTime.Now;
         var changed = db.Tickets.Where(t => t.Id == ticket.Id && t.CheckedInAt == null &&
@@ -82,11 +106,12 @@ public class ReportController(DB db) : Controller
             t.Booking.Showtime.EndTime > now)
             .ExecuteUpdate(set => set.SetProperty(t => t.CheckedInAt, now));
 
-        ViewBag.Accepted = changed == 1;
-        ViewBag.Result = changed == 1 ? "Ticket checked in." :
+        var message = changed == 1 ? "Ticket checked in." :
             ticket.Booking.Status != BookingStatus.Paid || ticket.Booking.Showtime.Status != ShowtimeStatus.Scheduled ||
             ticket.Booking.Showtime.EndTime <= now ? "Ticket is no longer valid." :
             "Ticket has already been checked in or is no longer valid.";
-        return View(ticket);
+        var showtime = ticket.Booking.Showtime;
+        var details = $"{showtime.Movie.Title} · Seat {ticket.Seat.Code} · {showtime.StartTime:g}";
+        return Json(new { detected = true, accepted = changed == 1, message, ticket = details });
     }
 }
