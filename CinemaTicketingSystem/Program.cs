@@ -1,6 +1,7 @@
 global using CinemaTicketingSystem;
 global using CinemaTicketingSystem.Models;
 global using CinemaTicketingSystem.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -60,6 +61,29 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/AccessDenied";
+
+        // Runs on every request: if the account was blocked (or deleted) by an admin,
+        // drop the login cookie immediately instead of waiting for it to expire.
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var idClaim = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(idClaim, out var id))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync();
+                return;
+            }
+
+            var db = context.HttpContext.RequestServices.GetRequiredService<DB>();
+            var ok = await db.Users.AsNoTracking().AnyAsync(u => u.Id == id && !u.IsBlocked);
+
+            if (!ok)
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync();
+            }
+        };
     });
 
 var app = builder.Build();

@@ -33,7 +33,13 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
     // GET: Account/CheckEmail  (used by [Remote] — true = email is available)
     public IActionResult CheckEmail(string email)
     {
-        return Json(!db.Users.Any(u => u.Email == email.Trim()));
+        var e = email.Trim();
+
+        // An email whose account was never verified (OTP not completed) can be registered again
+        var taken = db.Users.Any(u => u.Email == e) &&
+                    !db.Members.Any(m => m.Email == e && !m.IsEmailVerified);
+
+        return Json(!taken);
     }
 
     // GET: Account/Captcha  (image, answer kept in TempData for one request)
@@ -219,7 +225,10 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
     {
         vm.Email = vm.Email.Trim();
 
-        if (IsValid("Email") && db.Users.Any(u => u.Email == vm.Email))
+        // Earlier registration that never finished email verification -> can be redone
+        var pending = db.Members.FirstOrDefault(x => x.Email == vm.Email && !x.IsEmailVerified);
+
+        if (IsValid("Email") && pending == null && db.Users.Any(u => u.Email == vm.Email))
         {
             ModelState.AddModelError("Email", "Email already registered.");
         }
@@ -232,17 +241,37 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
 
         if (!ModelState.IsValid) return View(vm);
 
-        var m = new Member
-        {
-            Email = vm.Email,
-            Name = vm.Name.Trim(),
-            Phone = vm.Phone,
-            Hash = hp.HashPassword(vm.Password),
-            PhotoURL = vm.Photo != null ? hp.SavePhoto(vm.Photo, "photos") : null,
-            IsEmailVerified = false,
-        };
+        Member m;
 
-        db.Members.Add(m);
+        if (pending != null)
+        {
+            // Overwrite the unverified record with the newly submitted details
+            m = pending;
+            m.Name = vm.Name.Trim();
+            m.Phone = vm.Phone;
+            m.Hash = hp.HashPassword(vm.Password);
+
+            if (vm.Photo != null)
+            {
+                hp.DeletePhoto(m.PhotoURL, "photos");
+                m.PhotoURL = hp.SavePhoto(vm.Photo, "photos");
+            }
+        }
+        else
+        {
+            m = new Member
+            {
+                Email = vm.Email,
+                Name = vm.Name.Trim(),
+                Phone = vm.Phone,
+                Hash = hp.HashPassword(vm.Password),
+                PhotoURL = vm.Photo != null ? hp.SavePhoto(vm.Photo, "photos") : null,
+                IsEmailVerified = false,
+            };
+
+            db.Members.Add(m);
+        }
+
         db.SaveChanges();
 
         if (SendOtp(m)) TempData["Info"] = "Registered successfully. An OTP has been sent to " + m.Email;
