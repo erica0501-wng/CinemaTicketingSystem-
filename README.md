@@ -1,6 +1,6 @@
 # CineHub — Cinema Ticketing System
 
-ASP.NET Core MVC (.NET 10) · EF Core 10 (code-first) · SQL Server Express LocalDB (`DB.mdf`) · Manual cookie authentication
+ASP.NET Core MVC (.NET 10) · EF Core 10 (code-first) · SQL Server (project-local MDF or shared server) · Manual cookie authentication
 
 ## Team & Modules
 
@@ -16,13 +16,22 @@ ASP.NET Core MVC (.NET 10) · EF Core 10 (code-first) · SQL Server Express Loca
 
 ## First-time Setup
 
-1. Install **Visual Studio 2026** (ASP.NET workload, includes .NET 10 SDK + SQL Server Express LocalDB).
-2. Clone the repo, then open `CinemaTicketingSystem.slnx`.
-3. Run the project (F5). On first start the app will automatically:
-   - create `CinemaTicketingSystem/DB.mdf` (applies all migrations), and
-   - insert sample data (`Seeder.cs`).
+Open `CinemaTicketingSystem.slnx` in Visual Studio 2026 with the ASP.NET and web development workload and .NET 10 SDK. Use the HTTPS launch profile.
 
-> `DB.mdf` is **NOT** in git. Every member has their own local database generated from the migrations.
+### Portable DB.mdf (Practical 01 setup)
+
+Install SQL Server Express LocalDB and leave `ConnectionStrings:SharedCinemaTicketingSystem` blank. Place the provided `DB.mdf` and its matching log file next to `CinemaTicketingSystem.csproj` before running the app. Use a cleanly detached copy from the database owner. Keep the database files out of Git.
+
+On launch, the app attaches that project’s database and applies its EF Core migrations. If the project has no database file, the app creates and seeds a new one. An existing `ConnectionStrings:CinemaTicketingSystem` override is preserved. Clear that override if it points at an older checkout instead of the file you intend to use.
+
+Every device running a portable copy gets its own snapshot. Transactions on one device do not appear on the others.
+
+### One live database for the team
+
+Set `ConnectionStrings:SharedCinemaTicketingSystem` in the project's `appsettings.json` or `ConnectionStrings__SharedCinemaTicketingSystem` in the host environment. This setting takes precedence over the portable file and the older connection override. Keep connection credentials out of Git. The configured login needs permission to apply pending migrations on startup.
+
+If an MDF contains the records the team needs, attach it once on the shared SQL Server. For Azure SQL Database, export a BACPAC from SQL Server and import it in Azure. Each CineHub instance then connects to the same server and database.
+
 
 ## Test Accounts (password for all: `Pass@123`)
 
@@ -137,5 +146,5 @@ Provide test SMTP settings and `Sms:Sid`, `Sms:Token`, and `Sms:From` in User Se
 ## Before Submission
 
 - Delete `DevController.cs`.
-- Final `DB.mdf` with full sample data goes into the ZIP (not git).
+- Share the database connection securely or include an approved sample database export separately.
 - Clean solution, delete `bin/`, `obj/`, `.vs/` before zipping.
