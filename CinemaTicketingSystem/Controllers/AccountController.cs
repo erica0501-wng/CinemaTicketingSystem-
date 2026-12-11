@@ -182,7 +182,8 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
             return Redirect(returnURL);
         }
 
-        return Redirect("/");
+        // Admins land on the dashboard; members go to the home page
+        return u is Admin ? RedirectToAction("Index", "Admin") : Redirect("/");
     }
 
     // POST: Account/Logout
@@ -410,6 +411,12 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment en) : Contr
         {
             TempData["Info"] = "The password reset link is invalid or has expired. Please request a new one.";
             return RedirectToAction("ForgotPassword");
+        }
+
+        // New password must differ from the current one (same rule as Change Password)
+        if (IsValid("NewPassword") && hp.VerifyPassword(t.User.Hash, vm.NewPassword))
+        {
+            ModelState.AddModelError("NewPassword", "New password must be different from your current password.");
         }
 
         if (!ModelState.IsValid) return View(vm);

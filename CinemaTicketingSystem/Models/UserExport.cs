@@ -51,7 +51,9 @@ public static class UserExport
         foreach (var r in rows)
         {
             sb.AppendLine(string.Join(",", r.Id, Cell(r.Name), Cell(r.Email), Phone(r.Phone), r.Role, r.Status, r.Verified,
-                                      r.Created.ToString("yyyy-MM-dd HH:mm")));
+                                      // ="..." makes Excel treat the date as text, so a narrow column shows
+                                      // the text instead of "#######".
+                                      $"=\"{r.Created:yyyy-MM-dd HH:mm}\""));
         }
 
         // UTF-8 with BOM so Excel shows non-English names correctly
