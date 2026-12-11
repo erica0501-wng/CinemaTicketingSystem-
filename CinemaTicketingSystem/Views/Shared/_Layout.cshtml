@@ -12,6 +12,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap">
     <link rel="stylesheet" href="/css/app.css" asp-append-version="true">
+    @if (User.IsInRole(Roles.Admin))
+    {
+        <link rel="stylesheet" href="/css/admin.css" asp-append-version="true">
+        <script src="/js/admin.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("head", required: false)
 </head>
 <body class="d-flex flex-column min-vh-100">
@@ -31,6 +36,36 @@
 
         // Every page except the homepage gets a Back button (top-left)
         var isHome = controller == "Home" && action == "Index";
+
+        // Admin sidebar (replaces the old Admin dropdown). Longest matching URL is highlighted.
+        (string Group, (string Text, string Url, string Icon)[] Items)[] adminMenu =
+        [
+            ("", [("Dashboard", "/Admin", "bi-speedometer2")]),
+            ("Users",
+            [
+                ("Admin Maintenance", "/User/Admins", "bi-person-gear"),
+                ("Member Maintenance", "/User/Members", "bi-people"),
+                ("Activity Log", "/User/Log", "bi-journal-text"),
+                ("Login History", "/User/LoginHistory", "bi-clock-history"),
+            ]),
+            ("Cinema",
+            [
+                ("Movie Maintenance", "/Movie/Manage", "bi-film"),
+                ("Cinema & Hall", "/Cinema", "bi-building"),
+                ("Showtime Maintenance", "/Showtime", "bi-calendar-event"),
+            ]),
+            ("Bookings",
+            [
+                ("Booking Maintenance", "/Booking/Manage", "bi-ticket-perforated"),
+                ("Ticket Verification", "/Report/Verify", "bi-qr-code-scan"),
+                ("Reports", "/Report", "bi-bar-chart-line"),
+            ]),
+        ];
+        var reqPath = Context.Request.Path.Value ?? "/";
+        var activeAdminUrl = adminMenu.SelectMany(g => g.Items).Select(i => i.Url)
+            .Where(u => reqPath.Equals(u, StringComparison.OrdinalIgnoreCase)
+                     || reqPath.StartsWith(u + "/", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(u => u.Length).FirstOrDefault();
     }
 
     <nav class="navbar navbar-expand-lg site-header sticky-top" data-bs-theme="dark">
@@ -49,31 +84,10 @@
 
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav me-auto ms-lg-3">
-                    <li class="nav-item"><a class="nav-link @Active("Movie", "Index") @Active("Movie", "Detail")" href="/Movie">Movies</a></li>
-                    <li class="nav-item"><a class="nav-link @Active("Cinema", "List") @Active("Cinema", "Showtimes")" href="/Cinema/List">Cinemas</a></li>
-
-                    @if (isAdmin)
+                    @if (!isAdmin)
                     {
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Admin</a>
-                            <ul class="dropdown-menu">
-                                <li><h6 class="dropdown-header">Users</h6></li>
-                                <li><a class="dropdown-item" href="/User/Admins">Admin Maintenance</a></li>
-                                <li><a class="dropdown-item" href="/User/Members">Member Maintenance</a></li>
-                                <li><a class="dropdown-item" href="/User/Log">Activity Log</a></li>
-                                <li><a class="dropdown-item" href="/User/LoginHistory">Login History</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><h6 class="dropdown-header">Cinema</h6></li>
-                                <li><a class="dropdown-item" href="/Movie/Manage">Movie Maintenance</a></li>
-                                <li><a class="dropdown-item" href="/Cinema">Cinema &amp; Hall Maintenance</a></li>
-                                <li><a class="dropdown-item" href="/Showtime">Showtime Maintenance</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><h6 class="dropdown-header">Bookings</h6></li>
-                                <li><a class="dropdown-item" href="/Booking/Manage">Booking Maintenance</a></li>
-                                <li><a class="dropdown-item" href="/Report/Verify">Ticket Verification</a></li>
-                                <li><a class="dropdown-item" href="/Report">Reports</a></li>
-                            </ul>
-                        </li>
+                        <li class="nav-item"><a class="nav-link @Active("Movie", "Index") @Active("Movie", "Detail")" href="/Movie">Movies</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Cinema", "List") @Active("Cinema", "Showtimes")" href="/Cinema/List">Cinemas</a></li>
                     }
                 </ul>
 
@@ -169,7 +183,26 @@
         </div>
     }
 
-    <main class="container py-4 flex-grow-1">
+    @if (isAdmin)
+    {
+        @Html.Raw("<div class=\"admin-shell flex-grow-1\">")
+        <aside class="admin-sidebar">
+            <button type="button" id="admin-sidebar-toggle" class="admin-sidebar-toggle" title="Collapse / expand menu">
+                <i class="bi bi-chevron-double-left"></i><span class="admin-sidebar-text">Collapse</span>
+            </button>
+            @foreach (var g in adminMenu)
+            {
+                if (g.Group != "") { <div class="admin-sidebar-heading">@g.Group</div> }
+                foreach (var i in g.Items)
+                {
+                    <a class="admin-sidebar-link @(i.Url == activeAdminUrl ? "active" : "")" href="@i.Url" title="@i.Text"><i class="bi @i.Icon"></i><span class="admin-sidebar-text">@i.Text</span></a>
+                }
+            }
+            <div class="admin-sidebar-heading">Site</div>
+            <a class="admin-sidebar-link" href="/Movie" title="View Site"><i class="bi bi-box-arrow-up-right"></i><span class="admin-sidebar-text">View Site</span></a>
+        </aside>
+    }
+    <main class="@(isAdmin ? "admin-main" : "container") py-4 flex-grow-1">
         @if (!isHome && ViewBag.HideBack != true)
         {
             <a href="/" class="btn-back" data-back title="Back to previous page">
@@ -182,6 +215,10 @@
         }
         @RenderBody()
     </main>
+    @if (isAdmin)
+    {
+        @Html.Raw("</div>")
+    }
 
     <footer class="border-top py-3 text-center text-body-secondary small">
         &copy; @DateTime.Today.Year CineHub Cinema Ticketing System

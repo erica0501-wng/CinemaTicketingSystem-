@@ -1,0 +1,141 @@
+/* Admin sidebar layout — loaded only for Admin users (see _Layout.cshtml) */
+.admin-shell {
+    display: flex;
+    align-items: stretch;
+}
+
+.admin-sidebar {
+    flex: 0 0 240px;
+    width: 240px;
+    padding: 1rem .75rem;
+    background: var(--bs-tertiary-bg);
+    border-right: 1px solid var(--bs-border-color);
+}
+
+.admin-sidebar-heading {
+    margin: 1.1rem .75rem .35rem;
+    font-size: .7rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+}
+
+.admin-sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .5rem .75rem;
+    border-radius: .4rem;
+    color: var(--bs-body-color);
+    text-decoration: none;
+    font-size: .92rem;
+}
+
+    .admin-sidebar-link:hover {
+        background: var(--bs-secondary-bg);
+        color: var(--bs-body-color);
+    }
+
+    .admin-sidebar-link.active {
+        background: var(--brand, #dc3545);
+        color: #fff;
+    }
+
+.admin-main {
+    --admin-pad: 1rem;
+    flex: 1 1 auto;
+    min-width: 0;            /* let wide tables scroll instead of overflowing */
+    padding-left: var(--admin-pad);
+    padding-right: var(--admin-pad);
+}
+
+@media (min-width: 992px) {
+    .admin-main { --admin-pad: 1.5rem; }
+}
+
+/* Collapse / expand button at the top of the sidebar (see admin.js) */
+.admin-sidebar-toggle {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    width: 100%;
+    padding: .4rem .75rem;
+    margin-bottom: .25rem;
+    border: 0;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    font-size: .8rem;
+    border-radius: .4rem;
+}
+
+    .admin-sidebar-toggle:hover {
+        background: var(--bs-secondary-bg);
+        color: var(--bs-body-color);
+    }
+
+.admin-sidebar,
+.admin-sidebar-link i,
+.admin-sidebar-toggle i {
+    transition: all .15s ease;
+}
+
+.admin-sidebar-link i,
+.admin-sidebar-toggle i {
+    font-size: 1.1rem;
+    width: 1.25rem;
+    text-align: center;
+}
+
+/* Collapsed = icon-only strip */
+html.admin-sidebar-hidden .admin-sidebar {
+    flex-basis: 64px;
+    width: 64px;
+    padding-left: .5rem;
+    padding-right: .5rem;
+}
+
+html.admin-sidebar-hidden .admin-sidebar-text {
+    display: none;
+}
+
+html.admin-sidebar-hidden .admin-sidebar-link,
+html.admin-sidebar-hidden .admin-sidebar-toggle {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+html.admin-sidebar-hidden .admin-sidebar-toggle i {
+    transform: rotate(180deg);
+}
+
+html.admin-sidebar-hidden .admin-sidebar-heading {
+    height: 1px;
+    margin: .6rem .5rem;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+    background: var(--bs-border-color);
+}
+
+/* Movie detail / seat pages use full-width bands (width: 100vw + negative margin),
+   which assume a centred page and would slide under the sidebar.
+   Inside the admin layout, stretch them across the content area instead. */
+.admin-main .md-hero,
+.admin-main .sp-banner,
+.admin-main .sp-times-bar {
+    width: auto;
+    margin-left: calc(-1 * var(--admin-pad));
+    margin-right: calc(-1 * var(--admin-pad));
+}
+
+@media (max-width: 991.98px) {
+    .admin-shell { flex-direction: column; }
+    .admin-sidebar,
+    html.admin-sidebar-hidden .admin-sidebar {
+        flex-basis: auto;
+        width: 100%;
+        border-right: 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+}
