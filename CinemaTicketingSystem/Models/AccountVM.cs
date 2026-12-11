@@ -10,13 +10,19 @@ namespace CinemaTicketingSystem.Models;
 // Shared validation rules
 public static class Rule
 {
-    // At least 8 chars with uppercase, lowercase, digit and symbol
-    public const string Password = @"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{8,100}$";
+    // At least 8 chars with uppercase, lowercase, digit and symbol.
+    // Only printable ASCII is allowed (no emoji, spaces or non-English characters).
+    public const string Password = @"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!-/:-@\[-`{-~])[!-~]{8,100}$";
     public const string PasswordError = "Password must be at least 8 characters with uppercase, lowercase, digit and symbol.";
 
     // Malaysian mobile number e.g. 0123456789
     public const string Phone = @"^01\d{8,9}$";
     public const string PhoneError = "Invalid phone number (e.g. 0123456789).";
+
+    // Letters (A-Z, accented Latin, Chinese), spaces, apostrophe, hyphen, dot; must start with a letter.
+    // Uses explicit \u ranges (not \p{L}) so the same pattern works in the browser's jQuery validation.
+    public const string Name = @"^[A-Za-zÀ-ɏ一-鿿][A-Za-zÀ-ɏ一-鿿 '.\-]*$";
+    public const string NameError = "Name may only contain letters, spaces and ' - . characters.";
 }
 
 public class LoginVM
@@ -37,13 +43,15 @@ public class LoginVM
 
 public class RegisterVM
 {
-    [Required, StringLength(100)]
+    [Required, StringLength(100, MinimumLength = 2, ErrorMessage = "Name must be 2 to 100 characters.")]
+    [RegularExpression(Rule.Name, ErrorMessage = Rule.NameError)]
     public string Name { get; set; } = "";
 
     [Required, EmailAddress, StringLength(100)]
     [Remote("CheckEmail", "Account", ErrorMessage = "Email already registered.")]
     public string Email { get; set; } = "";
 
+    [Required(ErrorMessage = "Phone number is required.")]
     [StringLength(15)]
     [RegularExpression(Rule.Phone, ErrorMessage = Rule.PhoneError)]
     public string? Phone { get; set; }
@@ -117,9 +125,11 @@ public class ProfileVM
     public string? Email { get; set; }
     public string? PhotoURL { get; set; }
 
-    [Required, StringLength(100)]
+    [Required, StringLength(100, MinimumLength = 2, ErrorMessage = "Name must be 2 to 100 characters.")]
+    [RegularExpression(Rule.Name, ErrorMessage = Rule.NameError)]
     public string Name { get; set; } = "";
 
+    [Required(ErrorMessage = "Phone number is required.")]
     [StringLength(15)]
     [RegularExpression(Rule.Phone, ErrorMessage = Rule.PhoneError)]
     public string? Phone { get; set; }
