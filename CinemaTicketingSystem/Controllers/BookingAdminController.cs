@@ -50,14 +50,15 @@ public class BookingAdminController(DB db, BookingMessages messages) : Controlle
     [HttpPost]
     public IActionResult Cancel(int id)
     {
-        var booking = db.Bookings.AsNoTracking().Include(b => b.Member).SingleOrDefault(b => b.Id == id);
+        var booking = db.Bookings.AsNoTracking().Include(b => b.Member)
+            .Include(b => b.Showtime).ThenInclude(showtime => showtime.Movie).SingleOrDefault(b => b.Id == id);
         if (booking == null) return NotFound();
 
         TempData["Info"] = db.CancelPaid(id) == 0
             ? "Only paid, unused bookings for upcoming showtimes can be cancelled."
             : messages.Cancelled(booking)
                 ? "Booking cancelled. No refund was issued."
-                : "Booking cancelled. No refund was issued. The SMS could not be sent.";
+                : "Booking cancelled. No refund was issued. The cancellation email could not be sent.";
         return RedirectToAction(nameof(Detail), new { id });
     }
 }
