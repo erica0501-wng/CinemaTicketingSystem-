@@ -11,13 +11,15 @@ public class UserCreateVM
 {
     public string Role { get; set; } = Roles.Member;   // Admin / Member
 
-    [Required, StringLength(100)]
+    [Required, StringLength(100, MinimumLength = 2, ErrorMessage = "Name must be 2 to 100 characters.")]
+    [RegularExpression(Rule.Name, ErrorMessage = Rule.NameError)]
     public string Name { get; set; } = "";
 
     [Required, EmailAddress, StringLength(100)]
     [Remote("CheckEmail", "Account", ErrorMessage = "Email already registered.")]
     public string Email { get; set; } = "";
 
+    [Required(ErrorMessage = "Phone number is required.")]
     [StringLength(15)]
     [RegularExpression(Rule.Phone, ErrorMessage = Rule.PhoneError)]
     public string? Phone { get; set; }
@@ -44,9 +46,11 @@ public class UserEditVM
     public string? Role { get; set; }
     public string? PhotoURL { get; set; }
 
-    [Required, StringLength(100)]
+    [Required, StringLength(100, MinimumLength = 2, ErrorMessage = "Name must be 2 to 100 characters.")]
+    [RegularExpression(Rule.Name, ErrorMessage = Rule.NameError)]
     public string Name { get; set; } = "";
 
+    [Required(ErrorMessage = "Phone number is required.")]
     [StringLength(15)]
     [RegularExpression(Rule.Phone, ErrorMessage = Rule.PhoneError)]
     public string? Phone { get; set; }
