@@ -1,14 +1,38 @@
 @model Booking
-@{ ViewBag.Title = $"Booking #{Model.Id}"; }
+@{
+    ViewBag.Title = $"Booking #{Model.Id}";
+    var deadline = Model.Payment?.ExpiresAt;
+    var secondsLeft = deadline is DateTime expiry
+        ? Math.Max(0, (int)Math.Ceiling((expiry - DateTime.Now).TotalSeconds))
+        : 0;
+    var canPay = Model.Status == BookingStatus.Pending && secondsLeft > 0 &&
+        !string.IsNullOrWhiteSpace(Model.Payment?.SessionId);
+}
 
 <partial name="_BookingDetails" model="Model" />
 
 @if (Model.Status == BookingStatus.Pending)
 {
-    <p>Payment is pending. If you completed checkout, refresh the payment status.</p>
+    if (canPay)
+    {
+        <p id="bk-timer" data-seconds="@secondsLeft" data-expired-message="Checkout expired.">
+            Time left to pay <strong id="bk-left">@(TimeSpan.FromSeconds(secondsLeft).ToString(@"mm\:ss"))</strong>
+        </p>
+        <form asp-action="ResumePayment" asp-route-id="@Model.Id" method="post" id="bk-pay" class="mb-3">
+            <button class="btn btn-primary">Pay RM @Model.TotalAmount.ToString("N2")</button>
+        </form>
+    }
+    else
+    {
+        <p class="alert alert-warning">Checkout expired or unavailable.</p>
+    }
+
     <form asp-action="Abandon" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 mb-3">
         <a class="btn btn-outline-primary" asp-action="Return" asp-route-id="@Model.Id">Refresh payment status</a>
-        <button class="btn btn-outline-secondary">Close unpaid checkout</button>
+        @if (canPay)
+        {
+            <button class="btn btn-outline-secondary">Close unpaid checkout</button>
+        }
     </form>
 }
 @if (Model.CanCancel())
@@ -19,3 +43,11 @@
     </form>
 }
 <a asp-action="History">Back to booking history</a>
+
+
+@section foot {
+    @if (canPay)
+    {
+        <script src="/js/booking-checkout.js" asp-append-version="true"></script>
+    }
+}

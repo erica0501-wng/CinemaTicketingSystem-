@@ -13,7 +13,9 @@
         if (seconds === 0) {
             clearInterval(interval);
             pay.find('button').prop('disabled', true);
-            timer.text('Your seat reservation has expired.');
+            const expiredMessage = timer.data('expired-message');
+            if (expiredMessage) pay.prop('hidden', true);
+            timer.text(expiredMessage || 'Your seat reservation has expired.');
         }
     }
 
