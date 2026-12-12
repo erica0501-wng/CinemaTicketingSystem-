@@ -151,6 +151,8 @@ public class BookingController(DB db, Helper hp, BookingPayments stripe, Payment
             });
             await db.SaveChangesAsync();
             await tx.CommitAsync();
+            if (vm.ExpiresAt <= DateTime.Now)
+                return RedirectToAction(nameof(Return), new { id = booking.Id });
             return Redirect(session.GetProperty("url").GetString()!);
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
@@ -173,7 +175,10 @@ public class BookingController(DB db, Helper hp, BookingPayments stripe, Payment
     [HttpPost]
     public Task<IActionResult> Abandon(int id) => Reconcile(id, close: true);
 
-    private async Task<IActionResult> Reconcile(int id, bool close)
+    [HttpPost]
+    public Task<IActionResult> ResumePayment(int id) => Reconcile(id, close: false, resume: true);
+
+    private async Task<IActionResult> Reconcile(int id, bool close, bool resume = false)
     {
         var memberId = hp.GetUserId();
         var booking = await db.Bookings.AsNoTracking().Include(b => b.Payment)
@@ -184,7 +189,16 @@ public class BookingController(DB db, Helper hp, BookingPayments stripe, Payment
         {
             try
             {
-                var session = close ? await stripe.Close(sessionId) : await stripe.Get(sessionId);
+                var expired = booking.Payment.ExpiresAt <= DateTime.Now;
+                var session = close || expired ? await stripe.Close(sessionId) : await stripe.Get(sessionId);
+                if (resume && !expired && session.GetProperty("status").GetString() == "open")
+                {
+                    if (booking.Payment.ExpiresAt is DateTime deadline && deadline > DateTime.Now &&
+                        session.GetProperty("url").GetString() is string url && !string.IsNullOrEmpty(url))
+                        return Redirect(url);
+
+                    session = await stripe.Close(sessionId);
+                }
                 await confirmation.Update(session);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException
@@ -201,7 +215,8 @@ public class BookingController(DB db, Helper hp, BookingPayments stripe, Payment
     public IActionResult Done(int id)
     {
         var memberId = hp.GetUserId();
-        var booking = db.Bookings.AsNoTracking().Details().FirstOrDefault(b => b.Id == id && b.MemberId == memberId);
+        var booking = db.Bookings.AsNoTracking().Details().Include(b => b.Payment)
+            .FirstOrDefault(b => b.Id == id && b.MemberId == memberId);
         return booking == null ? NotFound() : View(booking);
     }
 
