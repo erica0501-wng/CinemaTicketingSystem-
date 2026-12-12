@@ -20,10 +20,6 @@ public class BookingMessages(DB db, Helper helper, ILogger<BookingMessages> logg
     {
         var booking = db.Bookings.AsNoTracking().Details().Single(b => b.Id == id);
         SendTicketEmail(booking);
-
-        if (booking.Member.Phone is string phone && !string.IsNullOrWhiteSpace(phone))
-            TrySend(id, "confirmation SMS", () => helper.SendSms(phone,
-                $"CineHub booking #{id} confirmed. {booking.Showtime.Movie.Title}, {booking.Showtime.StartTime:g}."));
     }
 
     private bool SendTicketEmail(Booking booking)
@@ -88,9 +84,25 @@ public class BookingMessages(DB db, Helper helper, ILogger<BookingMessages> logg
         return email;
     }
 
-    public bool Cancelled(Booking booking) => booking.Member.Phone is string phone && !string.IsNullOrWhiteSpace(phone) &&
-        TrySend(booking.Id, "cancellation SMS", () =>
-            helper.SendSms(phone, $"CineHub booking #{booking.Id} was cancelled. No refund was issued."));
+    public bool Cancelled(Booking booking) => TrySend(booking.Id, "cancellation email", () =>
+    {
+        using var email = new MailMessage
+        {
+            Subject = $"CineHub booking #{booking.Id} cancelled",
+            Body = $"""
+                Dear {booking.Member.Name},
+
+                Your CineHub booking #{booking.Id} for {booking.Showtime.Movie.Title}
+                on {booking.Showtime.StartTime:ddd, dd MMM yyyy, h:mm tt} has been cancelled.
+
+                The tickets in this booking are no longer valid. No refund was issued.
+
+                CineHub Cinema
+                """
+        };
+        email.To.Add(new MailAddress(booking.Member.Email, booking.Member.Name));
+        helper.SendEmail(email);
+    });
 
     private bool TrySend(int id, string channel, Action send)
     {

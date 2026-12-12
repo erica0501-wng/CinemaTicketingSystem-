@@ -217,6 +217,7 @@ public class BookingController(DB db, Helper hp, BookingPayments stripe, Payment
     {
         var memberId = hp.GetUserId()!.Value;
         var booking = db.Bookings.AsNoTracking().Include(b => b.Member)
+            .Include(b => b.Showtime).ThenInclude(showtime => showtime.Movie)
             .SingleOrDefault(b => b.Id == id && b.MemberId == memberId);
         if (booking == null) return NotFound();
 
@@ -224,7 +225,7 @@ public class BookingController(DB db, Helper hp, BookingPayments stripe, Payment
             ? "Only paid, unused bookings for upcoming showtimes can be cancelled."
             : messages.Cancelled(booking)
                 ? "Booking cancelled. No refund was issued."
-                : "Booking cancelled. No refund was issued. The SMS could not be sent.";
+                : "Booking cancelled. No refund was issued. The cancellation email could not be sent.";
         return RedirectToAction(nameof(Done), new { id });
     }
 

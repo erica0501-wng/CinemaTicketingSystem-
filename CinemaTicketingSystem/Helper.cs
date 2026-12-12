@@ -204,6 +204,9 @@ public class Helper(IWebHostEnvironment en,
 
         // Malaysian local number 0123456789 -> +60123456789
         var to = phone.StartsWith('0') ? "+6" + phone : phone;
+        if (to.StartsWith("+60", StringComparison.Ordinal) &&
+            !message.StartsWith("RM 0.00", StringComparison.Ordinal))
+            message = "RM 0.00 " + message;
 
         using var req = new HttpRequestMessage(HttpMethod.Post,
             $"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json");
