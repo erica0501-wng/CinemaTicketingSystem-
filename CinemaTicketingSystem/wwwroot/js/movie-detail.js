@@ -1,7 +1,7 @@
 // ============================================================================
 // Movie detail page (PIC: Erica Wong Xiao Yun)
 //   Date strip  -> show showtimes of that day only
-//   Regions     -> show cinemas of one state/area only (default: header location)
+//   Regions     -> show cinemas of one region only (default: all)
 //   Gallery     -> enlarge photo
 // ============================================================================
 (() => {
@@ -50,7 +50,6 @@
         $('.st-region-menu .dropdown-item').removeClass('active');
         $(e.currentTarget).addClass('active');
         $('.st-region-value').text(region || 'All');
-        window.setLocation?.(region || 'all');   // keep the header location in sync (location.js)
         render();
     });
 

@@ -6,7 +6,7 @@
 @if (Model.CanCancel())
 {
     <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="mb-3">
-        <p>Cancelling releases all seats and sends an SMS to the member. No refund will be issued.</p>
+        <p>Cancelling releases all seats and sends an email to the member. No refund will be issued.</p>
         <button class="btn btn-outline-danger">Cancel booking</button>
     </form>
 }

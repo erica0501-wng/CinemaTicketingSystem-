@@ -20,11 +20,7 @@
     // Cinemas that screen this movie (state, then name) + regions for the dropdown
     var cinemas = showtimes.Select(s => s.Hall.Cinema).DistinctBy(c => c.Id)
                            .OrderBy(c => c.State).ThenBy(c => c.Name).ToList();
-    // Region = header location (kept in sync both ways, see location.js / movie-detail.js).
-    // The header location is always in the list, even if this movie is not showing there.
-    string? location = ViewBag.Location;
-    var region = location ?? "";
-    var regions = cinemas.Select(c => c.State).Append(location).OfType<string>().Distinct().Order().ToList();
+    var regions = MalaysiaRegions.All.Union(cinemas.Select(c => MalaysiaRegions.Of(c.State))).Order().ToList();
 
     // Available / Selling fast (<= 30% left) / Sold out
     string Availability(Showtime s) =>
@@ -106,14 +102,14 @@ else
             <div class="dropdown st-region">
                 <button type="button" class="st-region-btn" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="st-region-label">Regions:</span>
-                    <span class="st-region-value">@(region == "" ? "All" : region)</span>
+                    <span class="st-region-value">All</span>
                     <i class="bi bi-chevron-down"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end st-region-menu">
-                    <li><button type="button" class="dropdown-item @(region == "" ? "active" : "")" data-region="">All</button></li>
+                    <li><button type="button" class="dropdown-item active" data-region="">All</button></li>
                     @foreach (var r in regions)
                     {
-                        <li><button type="button" class="dropdown-item @(region == r ? "active" : "")" data-region="@r">@r</button></li>
+                        <li><button type="button" class="dropdown-item" data-region="@r">@r</button></li>
                     }
                 </ul>
             </div>
@@ -123,7 +119,7 @@ else
         {
             var cinemaShows = showtimes.Where(s => s.Hall.CinemaId == c.Id).OrderBy(s => s.StartTime).ThenBy(s => s.Hall.Name);
 
-            <div class="st-cinema" data-region="@c.State">
+            <div class="st-cinema" data-region="@MalaysiaRegions.Of(c.State)">
                 <div class="st-cinema-head">
                     <button type="button" class="st-fav" title="Favourite"><i class="bi bi-heart-fill"></i></button>
                     <button type="button" class="st-name" data-bs-toggle="collapse" data-bs-target="#cin-@c.Id" aria-expanded="true">

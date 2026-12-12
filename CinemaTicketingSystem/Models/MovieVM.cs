@@ -77,7 +77,6 @@ public class HomeVM
     public List<Movie> NowShowing { get; set; } = [];
     public List<Movie> ComingSoon { get; set; } = [];
     public List<TopMovie> Top6 { get; set; } = [];
-    public string? Location { get; set; }
 }
 
 public class TopMovie

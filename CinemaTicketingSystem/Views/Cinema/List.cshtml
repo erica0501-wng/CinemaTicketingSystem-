@@ -4,8 +4,6 @@
     ViewBag.HideTitle = true;
     List<string> states = ViewBag.States;
     string[] state = ViewBag.State;
-    string? area = ViewBag.Area;
-    string? location = ViewBag.Location;
     string search = ViewBag.Search;
 
     var count = state.Length + (search != "" ? 1 : 0);
@@ -18,20 +16,8 @@
 <h1 class="ml-title"><span>Cinemas</span></h1>
 
 <form id="filter" action="/Cinema/List" method="get" class="ml-filter">
-    <input type="hidden" name="area" value="@area">
-
-    @* ---------------- Tab bar ---------------- *@
+    @* ---------------- Filter bar ---------------- *@
     <div class="ml-bar">
-        <div class="ml-tabs ml-tabs-wide">
-            <button type="button" class="ml-tab @(area != "mine" ? "active" : "")" data-name="area" data-value="">All Cinemas</button>
-            @if (location != null)
-            {
-                <button type="button" class="ml-tab @(area == "mine" ? "active" : "")" data-name="area" data-value="mine">
-                    <i class="bi bi-geo-alt"></i> @location
-                </button>
-            }
-        </div>
-
         <button type="button" class="ml-filter-btn ms-auto @(count > 0 ? "has" : "")" data-bs-toggle="collapse" data-bs-target="#ml-panel">
             <i class="bi bi-filter-left"></i> Filter By
             <span class="ml-count" @(count == 0 ? "hidden" : "")>@count</span>
