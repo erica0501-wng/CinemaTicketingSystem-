@@ -92,16 +92,23 @@ public static class SalesReportPdf
         }
 
         StartPage();
-        Draw($"Gross sales: RM {report.Daily.Sum(day => day.Amount):N2} | Paid bookings: {report.Daily.Sum(day => day.Bookings)}", Margin, y, 15);
-        y += 18;
-        Draw("Gross sales include payments retained after cancellation.", Margin, y, 10);
-        y += 27;
-        Section("Monthly sales", report.Monthly.Select(row => ($"{row.Month:MMM yyyy} ({row.Bookings} bookings)", row.Amount)));
-        Section("Gross sales by cinema", report.Locations.Select(row => ($"{row.Name}, {row.State} ({row.Bookings} bookings)", row.Amount)));
-        Section("Gross sales by movie", report.Movies.OrderByDescending(row => row.Amount)
-            .Select(row => ($"{row.Title} ({row.Tickets} tickets)", row.Amount)));
-        Section("Sales by customer", report.Customers
-            .Select(row => ($"{row.Name} ({row.Email}) | {row.Bookings} paid, {row.Cancelled} cancelled", row.Amount)));
+        if (report.Sections.HasFlag(ReportSection.Summary))
+        {
+            Draw($"Gross sales: RM {report.Daily.Sum(day => day.Amount):N2} | Paid bookings: {report.Daily.Sum(day => day.Bookings)}", Margin, y, 15);
+            y += 18;
+            Draw("Gross sales include payments retained after cancellation.", Margin, y, 10);
+            y += 27;
+        }
+        if (report.Sections.HasFlag(ReportSection.Monthly))
+            Section("Monthly sales", report.Monthly.Select(row => ($"{row.Month:MMM yyyy} ({row.Bookings} bookings)", row.Amount)));
+        if (report.Sections.HasFlag(ReportSection.Cinema))
+            Section("Gross sales by cinema", report.Locations.Select(row => ($"{row.Name}, {row.State} ({row.Bookings} bookings)", row.Amount)));
+        if (report.Sections.HasFlag(ReportSection.Movie))
+            Section("Gross sales by movie", report.Movies.OrderByDescending(row => row.Amount)
+                .Select(row => ($"{row.Title} ({row.Tickets} tickets)", row.Amount)));
+        if (report.Sections.HasFlag(ReportSection.Customer))
+            Section("Sales by customer", report.Customers
+                .Select(row => ($"{row.Name} ({row.Email}) | {row.Bookings} paid, {row.Cancelled} cancelled", row.Amount)));
         pdf.EndPage();
         pdf.Close();
         return output.ToArray();

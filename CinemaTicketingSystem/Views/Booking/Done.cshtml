@@ -1,6 +1,7 @@
 @model Booking
 @{
     ViewBag.Title = $"Booking #{Model.Id}";
+    ViewBag.HideBack = true;
     var deadline = Model.Payment?.ExpiresAt;
     var secondsLeft = deadline is DateTime expiry
         ? Math.Max(0, (int)Math.Ceiling((expiry - DateTime.Now).TotalSeconds))
@@ -8,6 +9,10 @@
     var canPay = Model.Status == BookingStatus.Pending && secondsLeft > 0 &&
         !string.IsNullOrWhiteSpace(Model.Payment?.SessionId);
 }
+
+<a asp-action="History" class="btn-back">
+    <i class="bi bi-arrow-left"></i> Back to booking history
+</a>
 
 <partial name="_BookingDetails" model="Model" />
 
@@ -42,7 +47,6 @@
         <button class="btn btn-outline-danger">Cancel booking</button>
     </form>
 }
-<a asp-action="History">Back to booking history</a>
 
 
 @section foot {

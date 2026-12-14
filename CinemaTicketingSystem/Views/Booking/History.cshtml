@@ -1,5 +1,12 @@
 @model List<Booking>
-@{ ViewBag.Title = "Booking History"; }
+@{
+    ViewBag.Title = "Booking History";
+    ViewBag.HideBack = true;
+}
+
+<a asp-controller="Home" asp-action="Index" class="btn-back">
+    <i class="bi bi-arrow-left"></i> Back to Home
+</a>
 
 @if (Model.Count == 0)
 {

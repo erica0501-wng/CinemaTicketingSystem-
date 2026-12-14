@@ -1,10 +1,23 @@
 namespace CinemaTicketingSystem.Models;
 
+[Flags]
+public enum ReportSection
+{
+    None = 0,
+    Summary = 1,
+    Monthly = 2,
+    Cinema = 4,
+    Movie = 8,
+    Customer = 16,
+    All = Summary | Monthly | Cinema | Movie | Customer
+}
+
 public class SalesReport
 {
     public DateTime From { get; init; }
     public DateTime To { get; init; }
     public int? CinemaId { get; init; }
+    public ReportSection Sections { get; init; } = ReportSection.All;
     public List<ReportCinema> Cinemas { get; init; } = [];
     public List<DailySales> Daily { get; set; } = [];
     public List<LocationSales> Locations { get; set; } = [];
