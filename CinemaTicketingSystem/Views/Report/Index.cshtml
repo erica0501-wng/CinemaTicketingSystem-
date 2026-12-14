@@ -30,6 +30,25 @@
             }
         </select>
     </div>
+    <fieldset class="col-12 mt-3">
+        <legend class="fs-6 mb-2">Include in PDF</legend>
+        <input type="hidden" name="sections" value="None">
+        @foreach (var (option, label) in new[]
+        {
+            (ReportSection.Summary, "Sales summary"),
+            (ReportSection.Monthly, "Monthly sales"),
+            (ReportSection.Cinema, "Gross sales by cinema"),
+            (ReportSection.Movie, "Gross sales by movie"),
+            (ReportSection.Customer, "Sales by customer")
+        })
+        {
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" name="sections" id="pdf-@option"
+                       value="@option" checked="@Model.Sections.HasFlag(option)">
+                <label class="form-check-label" for="pdf-@option">@label</label>
+            </div>
+        }
+    </fieldset>
     <div class="col-auto">
         <button class="btn btn-outline-primary" type="submit">Refresh</button>
         <button class="btn btn-primary" type="submit" asp-controller="Report" asp-action="Download">Generate reports</button>

@@ -8,15 +8,21 @@ namespace CinemaTicketingSystem.Controllers;
 [AutoValidateAntiforgeryToken]
 public class ReportController(DB db) : Controller
 {
-    public IActionResult Index(DateTime? from, DateTime? to, int? cinemaId) =>
-        View(BuildReport(from, to, cinemaId));
+    public IActionResult Index(DateTime? from, DateTime? to, int? cinemaId, ReportSection[]? sections = null) =>
+        View(BuildReport(from, to, cinemaId, sections));
 
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public IActionResult Download(DateTime? from, DateTime? to, int? cinemaId)
+    public IActionResult Download(DateTime? from, DateTime? to, int? cinemaId, ReportSection[]? sections = null)
     {
-        var report = BuildReport(from, to, cinemaId);
+        var report = BuildReport(from, to, cinemaId, sections);
         if (ViewBag.ReportError != null) return View(nameof(Index), report);
+
+        if (report.Sections == ReportSection.None)
+        {
+            ViewBag.ReportError = "Select at least one PDF section.";
+            return View(nameof(Index), report);
+        }
 
         var cinema = report.Cinemas.SingleOrDefault(item => item.Id == report.CinemaId);
         var label = cinema == null ? "All cinemas" : $"{cinema.Name}, {cinema.State}";
@@ -24,14 +30,20 @@ public class ReportController(DB db) : Controller
         return File(SalesReportPdf.Create(report, label), "application/pdf", name);
     }
 
-    private SalesReport BuildReport(DateTime? from, DateTime? to, int? cinemaId)
+    private SalesReport BuildReport(DateTime? from, DateTime? to, int? cinemaId, ReportSection[]? sections)
     {
         var today = DateTime.Today;
         var start = from?.Date ?? new DateTime(today.Year, 1, 1);
         var end = to?.Date ?? today;
         var cinemas = db.Cinemas.AsNoTracking().OrderBy(c => c.Name).ThenBy(c => c.State)
             .Select(c => new ReportCinema(c.Id, c.Name, c.State)).ToList();
-        var model = new SalesReport { From = start, To = end, CinemaId = cinemaId, Cinemas = cinemas };
+        var selected = sections is { Length: > 0 }
+            ? sections.Aggregate(ReportSection.None, (current, section) => current | section) & ReportSection.All
+            : ReportSection.All;
+        var model = new SalesReport
+        {
+            From = start, To = end, CinemaId = cinemaId, Cinemas = cinemas, Sections = selected
+        };
         if (start > end || end == DateTime.MaxValue.Date || !ModelState.IsValid)
         {
             ViewBag.ReportError = "Enter a valid payment date range.";
