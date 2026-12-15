@@ -2,11 +2,11 @@
 @{
     ViewBag.Title = "Cinemas";
     ViewBag.HideTitle = true;
-    List<string> states = ViewBag.States;
-    string[] state = ViewBag.State;
+    List<string> regions = ViewBag.Regions;
+    string[] region = ViewBag.Region;
     string search = ViewBag.Search;
 
-    var count = state.Length + (search != "" ? 1 : 0);
+    var count = region.Length + (search != "" ? 1 : 0);
 }
 
 @section head {
@@ -38,12 +38,12 @@
 
             <div class="ml-groups ml-groups-1">
                 <div class="ml-group">
-                    <h3>Locations</h3>
+                    <h3>Regions</h3>
                     <div class="ml-chips">
-                        @foreach (var s in states)
+                        @foreach (var r in regions)
                         {
                             <label class="ml-chip">
-                                <input type="checkbox" name="state" value="@s" checked="@state.Contains(s)"><span>@s</span>
+                                <input type="checkbox" name="region" value="@r" checked="@region.Contains(r)"><span>@r</span>
                             </label>
                         }
                     </div>

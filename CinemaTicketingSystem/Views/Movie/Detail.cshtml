@@ -20,7 +20,7 @@
     // Cinemas that screen this movie (state, then name) + regions for the dropdown
     var cinemas = showtimes.Select(s => s.Hall.Cinema).DistinctBy(c => c.Id)
                            .OrderBy(c => c.State).ThenBy(c => c.Name).ToList();
-    var regions = MalaysiaRegions.All.Union(cinemas.Select(c => MalaysiaRegions.Of(c.State))).Order().ToList();
+    var regions = MalaysiaRegions.All.Union(MalaysiaRegions.For(cinemas.Select(c => c.State))).Order().ToList();
 
     // Available / Selling fast (<= 30% left) / Sold out
     string Availability(Showtime s) =>

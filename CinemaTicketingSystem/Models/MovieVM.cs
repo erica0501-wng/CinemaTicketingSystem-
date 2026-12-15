@@ -202,8 +202,9 @@ public static class Badge
 
     public static string Showtime(string status) => status switch
     {
-        ShowtimeStatus.Scheduled => "text-bg-primary",
-        ShowtimeStatus.Completed => "text-bg-secondary",
+        ShowtimeStatus.Scheduled  => "text-bg-primary",
+        ShowtimeStatus.NowPlaying => "text-bg-success",
+        ShowtimeStatus.Completed  => "text-bg-secondary",
         _                        => "text-bg-danger",
     };
 

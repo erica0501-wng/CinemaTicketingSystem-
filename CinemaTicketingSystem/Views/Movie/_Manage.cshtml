@@ -4,6 +4,7 @@
     string sort = ViewBag.Sort;
     string dir = ViewBag.Dir;
     Dictionary<int, int> upcoming = ViewBag.Upcoming;
+    Dictionary<int, int> sold = ViewBag.Sold;
 }
 
 <div class="table-responsive">
@@ -19,6 +20,7 @@
                 @SortHeader.Th(sort, dir, "release", "Release")
                 @SortHeader.Th(sort, dir, "status", "Status")
                 <th class="text-center">Upcoming<br>Showtimes</th>
+                @SortHeader.Th(sort, dir, "sold", "Tickets Sold", "text-center")
                 <th class="text-end">Actions</th>
             </tr>
         </thead>
@@ -35,6 +37,7 @@
                     <td class="text-nowrap">@m.ReleaseDate.ToString("dd MMM yyyy")</td>
                     <td><span class="badge @Badge.Movie(m.Status)">@m.Status</span></td>
                     <td class="text-center">@upcoming.GetValueOrDefault(m.Id)</td>
+                    <td class="text-center">@sold.GetValueOrDefault(m.Id).ToString("N0")</td>
                     <td class="text-end text-nowrap">
                         <a href="/Movie/Detail/@m.Id" class="btn btn-sm btn-outline-secondary" title="Detail"><i class="bi bi-eye"></i></a>
                         <a href="/Movie/Edit/@m.Id" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
@@ -51,7 +54,7 @@
             }
             @if (Model.TotalCount == 0)
             {
-                <tr><td colspan="10" class="text-center text-body-secondary py-4">No records found.</td></tr>
+                <tr><td colspan="11" class="text-center text-body-secondary py-4">No records found.</td></tr>
             }
         </tbody>
     </table>

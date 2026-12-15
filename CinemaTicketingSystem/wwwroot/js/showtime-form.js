@@ -36,8 +36,11 @@
     // Movie not released yet -> earliest date = release date
     movie.on('change', () => {
         const release = movie.find(':selected').data('release');
-        const today = new Date().toISOString().slice(0, 10);
-        date.attr('min', release && release > today ? release : today);
+        const d = new Date();   // local date (toISOString() is UTC -> yesterday before 8am in MY)
+        const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const min = release && release > today ? release : today;
+        date.attr('min', min);
+        if (date.val() && date.val() < min) date.val(min).trigger('change');
     });
 
     // Live clash check

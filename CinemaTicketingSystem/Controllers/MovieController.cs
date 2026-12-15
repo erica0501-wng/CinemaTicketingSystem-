@@ -178,7 +178,7 @@ public class MovieController(DB db, Helper hp) : Controller
     public IActionResult Manage(string? search, int? genre, string? status, string? sort, string? dir, int page = 1)
     {
         search = search?.Trim() ?? "";
-        sort = sort is "title" or "genre" or "rating" or "duration" or "release" or "status" ? sort : "id";
+        sort = sort is "title" or "genre" or "rating" or "duration" or "release" or "status" or "sold" ? sort : "id";
         dir = dir == "desc" ? "desc" : "asc";
 
         var q = db.Movies.Include(m => m.Genre).AsQueryable();
@@ -205,6 +205,13 @@ public class MovieController(DB db, Helper hp) : Controller
             ("release", "desc")  => q.OrderByDescending(m => m.ReleaseDate),
             ("status", "asc")    => q.OrderBy(m => m.Status),
             ("status", "desc")   => q.OrderByDescending(m => m.Status),
+            // Tickets sold — same rule as the homepage "Top 6 Movies" ranking
+            ("sold", "asc")      => q.OrderBy(m => m.Showtimes.SelectMany(s => s.Bookings)
+                                                   .Where(b => b.Status != BookingStatus.Cancelled)
+                                                   .SelectMany(b => b.Tickets).Count()).ThenBy(m => m.Title),
+            ("sold", "desc")     => q.OrderByDescending(m => m.Showtimes.SelectMany(s => s.Bookings)
+                                                   .Where(b => b.Status != BookingStatus.Cancelled)
+                                                   .SelectMany(b => b.Tickets).Count()).ThenBy(m => m.Title),
             (_, "desc")          => q.OrderByDescending(m => m.Id),
             _                    => q.OrderBy(m => m.Id),
         };
@@ -219,6 +226,13 @@ public class MovieController(DB db, Helper hp) : Controller
                              .GroupBy(s => s.MovieId)
                              .Select(g => new { g.Key, Count = g.Count() })
                              .ToDictionary(x => x.Key, x => x.Count);
+
+        // Tickets sold per movie (bookings not cancelled) — same as the homepage ranking
+        ViewBag.Sold = db.Tickets
+                         .Where(t => ids.Contains(t.Booking.Showtime.MovieId) && t.Booking.Status != BookingStatus.Cancelled)
+                         .GroupBy(t => t.Booking.Showtime.MovieId)
+                         .Select(g => new { g.Key, Count = g.Count() })
+                         .ToDictionary(x => x.Key, x => x.Count);
 
         ViewBag.Search = search;
         ViewBag.Genre = genre;

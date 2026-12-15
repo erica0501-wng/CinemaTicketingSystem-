@@ -32,7 +32,7 @@
     <div class="col-6 col-md-2">
         <select name="status" class="form-select">
             <option value="">All status</option>
-            @foreach (var s in ShowtimeStatus.All)
+            @foreach (var s in ShowtimeStatus.Filters)
             {
                 <option value="@s" selected="@(status == s)">@s</option>
             }
@@ -45,7 +45,7 @@
     <input type="hidden" name="dir" value="@ViewBag.Dir">
     <input type="hidden" name="page" value="@Model.Page">
     <div class="col-6 col-md-3 text-md-end text-nowrap">
-        <button class="btn btn-outline-secondary" data-clear title="Clear filters"><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="btn btn-outline-secondary" data-clear title="Clear filters"><i class="bi bi-x-lg"></i></button>
         <a href="/Showtime/Create" class="btn btn-danger"><i class="bi bi-plus-lg"></i> New Showtime</a>
     </div>
 </form>

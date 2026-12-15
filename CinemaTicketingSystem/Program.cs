@@ -96,6 +96,37 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+// AJAX lists (search / sort / paging) load a partial view from the SAME URL
+// as the full page, then history.replaceState() that URL. Without this, the
+// browser may cache the partial and show it alone (no layout / CSS) on Back.
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        var headers = context.Response.Headers;
+        headers.Append("Vary", "X-Requested-With");
+        if (context.Request.Headers.XRequestedWith == "XMLHttpRequest")
+        {
+            headers.CacheControl = "no-store, no-cache, must-revalidate";
+        }
+        return Task.CompletedTask;
+    });
+    await next();
+});
+
+// Movie status follows the release date (checked at most once per minute)
+var lastStatusRefresh = DateTime.MinValue;
+app.Use(async (context, next) =>
+{
+    if (DateTime.Now - lastStatusRefresh > TimeSpan.FromMinutes(1))
+    {
+        lastStatusRefresh = DateTime.Now;
+        context.RequestServices.GetRequiredService<DB>().RefreshMovieStatus();
+    }
+    await next();
+});
+
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();

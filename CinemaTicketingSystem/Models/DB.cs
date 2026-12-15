@@ -36,6 +36,14 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<Payment> Payments { get; set; }
     public DbSet<Ticket> Tickets { get; set; }
     public DbSet<SeatHold> SeatHolds { get; set; }
+
+    // Coming Soon movies whose release date has arrived -> Now Showing
+    public void RefreshMovieStatus()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        Movies.Where(m => m.Status == MovieStatus.ComingSoon && m.ReleaseDate <= today)
+              .ExecuteUpdate(s => s.SetProperty(m => m.Status, MovieStatus.NowShowing));
+    }
 }
 
 // ============================================================================
@@ -61,6 +69,14 @@ public static class ShowtimeStatus
     public const string Cancelled = "Cancelled";
     public const string Completed = "Completed";
     public static readonly string[] All = [Scheduled, Cancelled, Completed];
+
+    // Display only (not stored): Scheduled showtime that has started but not ended.
+    // Members can no longer book it, so it is not shown as "Scheduled" to admin.
+    public const string NowPlaying = "Now Playing";
+    public static readonly string[] Filters = [Scheduled, NowPlaying, Completed, Cancelled];
+
+    public static string Display(Showtime s) =>
+        s.Status == Scheduled && s.StartTime <= DateTime.Now ? NowPlaying : s.Status;
 }
 
 public static class BookingStatus

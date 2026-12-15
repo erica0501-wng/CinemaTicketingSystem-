@@ -19,7 +19,8 @@ public static class MalaysiaStates
 // Regions (groups of states) for the "Regions" dropdown on the movie detail page
 public static class MalaysiaRegions
 {
-    // Always listed in the dropdown. "East Coast" is added only when it has showtimes.
+    // Always listed in the dropdown. Other regions ("Kuala Lumpur", "East Coast")
+    // are added only when a cinema in that region screens the movie.
     public static readonly string[] All = ["East Malaysia", "Klang Valley", "Northern", "Southern"];
 
     public static string Of(string state) => state switch
@@ -28,8 +29,13 @@ public static class MalaysiaRegions
         "Penang" or "Perak" or "Kedah" or "Perlis" => "Northern",
         "Johor" or "Melaka" or "Negeri Sembilan" => "Southern",
         "Kelantan" or "Terengganu" or "Pahang" => "East Coast",
-        _ => "Klang Valley",   // Klang Valley, Kuala Lumpur, Putrajaya, Selangor
+        "Klang Valley" or "Selangor" or "Putrajaya" => "Klang Valley",
+        _ => state,            // e.g. "Kuala Lumpur" is its own region
     };
+
+    // Regions that actually have cinemas, A-Z (used by every region filter / grouping)
+    public static List<string> For(IEnumerable<string> states) =>
+        states.Select(Of).Distinct().Order().ToList();
 }
 
 public class CinemaVM

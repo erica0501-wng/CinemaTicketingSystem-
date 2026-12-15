@@ -29,7 +29,7 @@
                     </h2>
                     <dl class="row mb-0 small">
                         <dt class="col-4">Status</dt>
-                        <dd class="col-8"><span class="badge @Badge.Showtime(Model.Status)">@Model.Status</span></dd>
+                        <dd class="col-8"><span class="badge @Badge.Showtime(ShowtimeStatus.Display(Model))">@ShowtimeStatus.Display(Model)</span></dd>
                         <dt class="col-4">Cinema</dt>
                         <dd class="col-8"><a href="/Cinema/Detail/@Model.Hall.CinemaId">@Model.Hall.Cinema.Name</a>, @Model.Hall.Name</dd>
                         <dt class="col-4">Date</dt>
@@ -63,7 +63,7 @@
                 if (Model.StartTime > now)
                 {
                     <button class="btn btn-outline-warning" data-post="/Showtime/Cancel/@Model.Id"
-                            data-confirm="Cancel this showtime? @active.Count booking(s) will be cancelled and the members will be notified by email and SMS.">
+                            data-confirm="Cancel this showtime? @active.Count booking(s) will be cancelled and the members will be notified by email.">
                         <i class="bi bi-x-circle"></i> Cancel Showtime
                     </button>
                 }

@@ -15,7 +15,7 @@ namespace CinemaTicketingSystem.Controllers;
 // - Assign movie to cinema hall, date & time selection, live clash checking
 // - Ticket pricing by seat category
 // - Status: Scheduled -> Cancelled / Completed (auto-complete after end time)
-// - Email notification (e-receipt) + SMS notification to affected members
+// - Email notification (e-receipt) to affected members
 //   when a showtime is cancelled or rescheduled; resend e-receipt
 // ============================================================================
 [Authorize(Roles = Roles.Admin)]
@@ -37,7 +37,7 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
         AutoComplete();
 
         search = search?.Trim() ?? "";
-        sort = sort is "movie" or "hall" or "status" ? sort : "start";
+        sort = sort is "movie" or "hall" or "sold" or "status" ? sort : "start";
         dir = dir == "desc" ? "desc" : "asc";
 
         var q = db.Showtimes
@@ -53,7 +53,15 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
         }
 
         if (cinema != null) q = q.Where(s => s.Hall.CinemaId == cinema);
-        if (status != null && ShowtimeStatus.All.Contains(status)) q = q.Where(s => s.Status == status);
+        // "Scheduled" = not started yet (bookable, same as member side); "Now Playing" = started, not ended
+        var now = DateTime.Now;
+        q = status switch
+        {
+            ShowtimeStatus.Scheduled  => q.Where(s => s.Status == ShowtimeStatus.Scheduled && s.StartTime > now),
+            ShowtimeStatus.NowPlaying => q.Where(s => s.Status == ShowtimeStatus.Scheduled && s.StartTime <= now),
+            ShowtimeStatus.Cancelled or ShowtimeStatus.Completed => q.Where(s => s.Status == status),
+            _ => q,
+        };
 
         if (date is DateOnly d)
         {
@@ -68,6 +76,9 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
             ("movie", "desc")  => q.OrderByDescending(s => s.Movie.Title).ThenBy(s => s.StartTime),
             ("hall", "asc")    => q.OrderBy(s => s.Hall.Cinema.Name).ThenBy(s => s.Hall.Name).ThenBy(s => s.StartTime),
             ("hall", "desc")   => q.OrderByDescending(s => s.Hall.Cinema.Name).ThenByDescending(s => s.Hall.Name).ThenBy(s => s.StartTime),
+            // Sold = tickets of bookings that are not cancelled (same as the "Sold" column)
+            ("sold", "asc")    => q.OrderBy(s => s.Bookings.Where(b => b.Status != BookingStatus.Cancelled).SelectMany(b => b.Tickets).Count()).ThenBy(s => s.StartTime),
+            ("sold", "desc")   => q.OrderByDescending(s => s.Bookings.Where(b => b.Status != BookingStatus.Cancelled).SelectMany(b => b.Tickets).Count()).ThenBy(s => s.StartTime),
             ("status", "asc")  => q.OrderBy(s => s.Status).ThenBy(s => s.StartTime),
             ("status", "desc") => q.OrderByDescending(s => s.Status).ThenBy(s => s.StartTime),
             (_, "desc")        => q.OrderByDescending(s => s.StartTime),
@@ -272,16 +283,17 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
 
         db.SaveChanges();
 
-        var info = $"Showtime #{s.Id} updated.";
+        var info = $"Showtime #{s.Id} has been updated.";
 
         // Time changed -> notify members who already booked
         if (oldStart != start)
         {
+            info = $"Showtime #{s.Id} has been rescheduled to {start:ddd, dd MMM yyyy, h:mm tt}.";
+
             var bookings = ActiveBookings(s.Id);
-            if (bookings.Count > 0)
-            {
-                info += " " + Notify(s, bookings, cancelled: false, oldStart);
-            }
+            info += bookings.Count > 0
+                ? " " + Notify(s, bookings, cancelled: false, oldStart)
+                : " No members have booked this showtime, so no email was sent.";
         }
 
         TempData["Info"] = info;
@@ -293,7 +305,7 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
     // ========================================================================
 
     // POST: Showtime/Cancel/1
-    // Cancels the showtime + all its bookings, then emails & SMS the members.
+    // Cancels the showtime + all its bookings, then emails the members.
     [HttpPost]
     public IActionResult Cancel(int id)
     {
@@ -333,11 +345,13 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
 
         transaction.Commit();
 
-        var info = $"Showtime #{s.Id} cancelled.";
-        if (bookings.Count > 0)
+        var info = $"Showtime #{s.Id} has been cancelled.";
+        info += bookings.Count switch
         {
-            info += $" {bookings.Count} booking(s) cancelled. " + Notify(s, bookings, cancelled: true);
-        }
+            0 => " There were no bookings to cancel.",
+            1 => " 1 booking was also cancelled. " + Notify(s, bookings, cancelled: true),
+            _ => $" {bookings.Count} bookings were also cancelled. " + Notify(s, bookings, cancelled: true),
+        };
 
         TempData["Info"] = info;
         return RedirectToAction("Detail", new { id });
@@ -401,8 +415,8 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
                         "Please show your e-ticket at the hall entrance.</p>";
 
             TempData["Info"] = TrySend(() => EmailReceipt(b, $"CineHub - E-Receipt for Booking #{b.Id}", intro, "E-RECEIPT"), out var err)
-                ? $"E-receipt sent to {b.Member.Email}."
-                : "E-receipt could not be sent.";
+                ? $"The e-receipt has been emailed to {b.Member.Email}."
+                : $"The e-receipt could not be emailed to {b.Member.Email}. Please try again later.";
 
             if (err != null) DevInfo(err);
         }
@@ -594,18 +608,18 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
     }
 
     // ------------------------------------------------------------------------
-    // Notification (Email e-receipt + SMS)
+    // Notification (Email e-receipt)
     // ------------------------------------------------------------------------
 
-    // Email + SMS every affected member. Returns a summary for the flash message.
+    // Email every affected member. Returns a summary for the flash message.
     private string Notify(Showtime s, List<Booking> bookings, bool cancelled, DateTime? oldStart = null)
     {
-        int emailSent = 0, smsSent = 0, smsTotal = 0;
+        int emailSent = 0;
         string? error = null;
 
         foreach (var b in bookings)
         {
-            string subject, intro, sms, title;
+            string subject, intro, title;
 
             if (cancelled)
             {
@@ -616,8 +630,6 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
                     <b style="color:#dc3545">cancelled</b>. Your booking has been cancelled
                     {(b.PaidAt != null ? $"and a full refund of <b>RM {b.TotalAmount:N2}</b> will be returned to your original payment method within 7 working days" : "and no payment was charged")}.</p>
                     """;
-                sms = $"CineHub: {s.Movie.Title} on {s.StartTime:dd MMM h:mmtt} at {s.Hall.Cinema.Name} is CANCELLED. " +
-                      $"Booking #{b.Id} cancelled" + (b.PaidAt != null ? $", RM{b.TotalAmount:N2} will be refunded." : ".");
             }
             else
             {
@@ -629,24 +641,22 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
                     <b style="color:#198754">{s.StartTime:dddd, dd MMM yyyy, h:mm tt}</b>.
                     Your seats remain the same. Here is your updated e-receipt.</p>
                     """;
-                sms = $"CineHub: Booking #{b.Id} {s.Movie.Title} has been moved to {s.StartTime:dd MMM h:mmtt}, " +
-                      $"{s.Hall.Cinema.Name} {s.Hall.Name}. Seats unchanged.";
             }
 
             if (TrySend(() => EmailReceipt(b, subject, intro, title), out var e1)) emailSent++;
             else error = e1;
-
-            if (!string.IsNullOrEmpty(b.Member.Phone))
-            {
-                smsTotal++;
-                if (TrySend(() => hp.SendSms(b.Member.Phone, sms), out var e2)) smsSent++;
-                else error = e2;
-            }
         }
 
         if (error != null) DevInfo(error);
 
-        return $"Notified members: {emailSent}/{bookings.Count} email(s), {smsSent}/{smsTotal} SMS sent.";
+        int failed = bookings.Count - emailSent;
+        return failed == 0
+            ? $"An email notification has been sent to {Members(emailSent)}."
+            : emailSent == 0
+                ? $"The email notification could not be sent to {Members(failed)}."
+                : $"An email notification has been sent to {Members(emailSent)}, but could not be sent to {Members(failed)}.";
+
+        static string Members(int n) => n == 1 ? "1 member" : $"{n} members";
     }
 
     // Dispose the mail afterwards so the attached poster file is released
@@ -732,12 +742,12 @@ public class ShowtimeController(DB db, Helper hp, IWebHostEnvironment en) : Cont
         }
     }
 
-    // Development only: show why email / SMS failed (see _Layout.cshtml)
+    // Development only: show why the email failed (see _Layout.cshtml)
     private void DevInfo(string error)
     {
         if (en.IsDevelopment())
         {
-            TempData["DevInfo"] = $"Notification failed: {error} Configure Smtp / Sms in User Secrets (see README).";
+            TempData["DevInfo"] = $"Email could not be sent: {error} Please check the Smtp settings in User Secrets (see README).";
         }
     }
 

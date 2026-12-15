@@ -35,17 +35,17 @@ else
     </div>
 
     <div class="row g-4 md-body">
-        @* ---------------- Sidebar: states -> cinemas ---------------- *@
+        @* ---------------- Sidebar: regions -> cinemas (same regions as the movie detail page) ---------------- *@
         <aside class="col-lg-3">
-            @foreach (var st in cinemas.GroupBy(c => c.State))
+            @foreach (var st in cinemas.GroupBy(c => MalaysiaRegions.Of(c.State)).OrderBy(g => g.Key))
             {
-                var sid = "state-" + st.Key.Replace(" ", "-");
+                var sid = "region-" + st.Key.Replace(" ", "-");
                 <div class="md-state">
                     <button type="button" class="md-state-head" data-bs-toggle="collapse" data-bs-target="#@sid">
                         @st.Key.ToUpper() <i class="bi bi-chevron-up"></i>
                     </button>
                     <div class="collapse show" id="@sid">
-                        @foreach (var c in st)
+                        @foreach (var c in st.OrderBy(c => c.Name))
                         {
                             <a href="/Cinema/Showtimes?id=@c.Id" class="md-cinema @(c.Id == Model.Cinema.Id ? "active" : "")" data-cinema="@c.Id">
                                 <i class="bi bi-heart"></i> <span>@c.Name.ToUpper()</span>

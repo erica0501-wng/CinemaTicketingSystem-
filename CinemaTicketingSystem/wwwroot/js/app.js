@@ -3,6 +3,17 @@
 // file (e.g. /js/seat.js) and include it with @section foot { ... }
 // ============================================================================
 
+// All tabs share one login cookie. When another tab logs in / out / switches
+// user, reload this tab so it does not keep showing the old user (e.g. a
+// Member page whose next click would open as Admin).
+(() => {
+    const me = $('meta[name=login-user]').attr('content') ?? '';
+    try { localStorage.setItem('login-user', me); } catch { }
+    window.addEventListener('storage', e => {
+        if (e.key === 'login-user' && e.newValue !== me) location.reload();
+    });
+})();
+
 // Auto hide flash message (TempData["Info"])
 setTimeout(() => $('#info').fadeOut(), 5000);
 

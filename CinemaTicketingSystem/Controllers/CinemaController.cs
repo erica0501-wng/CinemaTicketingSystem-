@@ -27,7 +27,7 @@ public class CinemaController(DB db) : Controller
     // GET: Cinema/List  (cinema cards — AJAX keyword search + state filter)
     //   /Cinema/List?search=sunway&state=Klang%20Valley&state=Penang
     [AllowAnonymous]
-    public IActionResult List(string? search, string[] state)
+    public IActionResult List(string? search, string[] region)
     {
         search = search?.Trim() ?? "";
         var now = DateTime.Now;
@@ -40,12 +40,13 @@ public class CinemaController(DB db) : Controller
             q = q.Where(c => c.Name.Contains(search) || c.Address.Contains(search) || c.State.Contains(search));
         }
 
-        if (state.Length > 0)
-        {
-            q = q.Where(c => state.Contains(c.State));
-        }
-
         var cinemas = q.OrderBy(c => c.Name).ToList();
+
+        // Region filter (same regions as the movie detail page; region is derived from the state)
+        if (region.Length > 0)
+        {
+            cinemas = cinemas.Where(c => region.Contains(MalaysiaRegions.Of(c.State))).ToList();
+        }
 
         // Cinema id -> number of different movies showing in the next 7 days
         var ids = cinemas.Select(c => c.Id).ToList();
@@ -62,14 +63,14 @@ public class CinemaController(DB db) : Controller
         if (Request.Headers.XRequestedWith == "XMLHttpRequest") return PartialView("_List", cinemas);
 
         ViewBag.Search = search;
-        ViewBag.State = state;
-        ViewBag.States = db.Cinemas.Select(c => c.State).Distinct().OrderBy(s => s).ToList();
+        ViewBag.Region = region;
+        ViewBag.Regions = MalaysiaRegions.For(db.Cinemas.Select(c => c.State).Distinct().ToList());
 
         return View(cinemas);
     }
 
     // GET: Cinema/Showtimes?id=5
-    //   Sidebar: all cinemas, grouped by state
+    //   Sidebar: all cinemas, grouped by region
     //   Panel:   movies + showtimes (next 7 days) of the selected cinema
     //   AJAX:    returns the panel only (_CinemaShowtimes) when a cinema is clicked
     [AllowAnonymous]
@@ -83,8 +84,8 @@ public class CinemaController(DB db) : Controller
             return PartialView("_CinemaShowtimes", CinemaShowtimes(selected));
         }
 
-        var cinemas = db.Cinemas
-                        .OrderBy(c => c.State).ThenBy(c => c.Name)
+        var cinemas = db.Cinemas.ToList()
+                        .OrderBy(c => MalaysiaRegions.Of(c.State)).ThenBy(c => c.Name)
                         .ToList();
 
         // Selected cinema: ?id=..., otherwise the first in the list
